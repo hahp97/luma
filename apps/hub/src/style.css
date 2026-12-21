@@ -1,0 +1,285 @@
+* {
+  box-sizing: border-box;
+}
+body,
+button,
+input {
+  font:
+    15px 'Segoe UI',
+    sans-serif;
+  color: #ecf0fa;
+}
+body {
+  color-scheme: dark;
+}
+.shell {
+  display: grid;
+  grid-template-columns: 198px minmax(0, 1fr);
+  min-height: 100vh;
+}
+aside {
+  display: flex;
+  flex-direction: column;
+  padding: 30px 16px;
+  gap: 7px;
+  background: #12151d;
+  border-right: 1px solid #232936;
+}
+aside h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 12px 35px;
+  font-size: 26px;
+}
+aside h2 svg,
+.cards button > svg:first-child {
+  color: #71f3ce;
+}
+aside small {
+  margin: auto 14px 0;
+  color: #828ea3;
+}
+button {
+  background: #232a38;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  cursor: pointer;
+  padding: 11px 15px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+button:hover {
+  border-color: #60d4bc;
+  filter: brightness(1.12);
+}
+aside button {
+  color: #a1abbe;
+  background: transparent;
+  gap: 13px;
+}
+aside button.current {
+  color: #72efd0;
+  background: #1b3534;
+}
+aside button svg:nth-child(2),
+.cards svg:last-child {
+  margin-left: auto;
+  opacity: 0.6;
+}
+main {
+  padding: 34px 4.3%;
+  max-width: 1400px;
+  width: 100%;
+  margin: auto auto 0;
+  align-self: start;
+  margin-top: 0;
+  min-width: 0;
+}
+header,
+.row,
+.hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+header {
+  margin-bottom: 30px;
+}
+h1,
+h2,
+h3 {
+  margin: 0;
+  letter-spacing: -0.035em;
+}
+h1 {
+  font-size: 31px;
+}
+h2 {
+  font-size: 28px;
+}
+h3 {
+  font-size: 20px;
+}
+section,
+.cards button {
+  border-radius: 16px;
+  border: 1px solid #292f3e;
+  background: #181c27;
+  padding: 26px;
+}
+.hero {
+  background: linear-gradient(117deg, #1d2837, #181a2a);
+  margin-bottom: 30px;
+  padding: 32px;
+}
+.hero h2 {
+  margin-top: 16px;
+}
+.hero p {
+  margin: 8px 0 24px;
+}
+.tag {
+  font-size: 13px;
+  font-weight: 650;
+  color: #71edcb;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.hero .tag {
+  letter-spacing: 0.14em;
+  font-size: 11px;
+}
+header .tag {
+  border: 1px solid #28473f;
+  border-radius: 30px;
+  padding: 7px 13px;
+}
+.rings {
+  display: flex;
+  width: 54%;
+  gap: 1%;
+}
+.rings svg {
+  width: 32%;
+}
+.active {
+  background: #75eed0;
+  color: #0c2220;
+}
+.cards,
+.fans {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 16px;
+}
+.cards button {
+  padding: 17px 20px;
+  text-align: left;
+  gap: 16px;
+}
+.cards span {
+  font-size: 17px;
+}
+.cards small {
+  display: block;
+  font-weight: 400;
+  color: #a1aac0;
+  margin-top: 3px;
+  font-size: 14px;
+}
+footer,
+p {
+  color: #9aa8c1;
+  line-height: 1.55;
+}
+footer {
+  margin: 26px 0 4px;
+  font-size: 13px;
+}
+.tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 18px;
+  flex-wrap: wrap;
+}
+.tabs button {
+  padding: 10px 13px;
+  font-size: 14px;
+}
+input {
+  accent-color: #71edcb;
+  min-width: 0;
+}
+input[type='range'] {
+  flex: 1;
+}
+input[type='color'] {
+  background: transparent;
+  border: 0;
+  height: 38px;
+  cursor: pointer;
+}
+input[type='text'] {
+  border: 1px solid #445165;
+  background: #10131b;
+  border-radius: 8px;
+  padding: 10px;
+}
+.pixels {
+  display: grid;
+  grid-template-columns: repeat(15, 1fr);
+  gap: 6px;
+  margin: 25px 0;
+}
+.pixels button {
+  border-radius: 7px;
+  padding: 0;
+  justify-content: center;
+  height: 33px;
+  font-size: 13px;
+  font-weight: 650;
+}
+.pixels button:hover {
+  border: 2px solid white;
+}
+.channel,
+.fans .row {
+  padding: 17px 12px;
+  border-bottom: 1px solid #303546;
+  font-variant-numeric: tabular-nums;
+}
+.fans .row b {
+  width: 42px;
+  text-align: right;
+}
+.strip {
+  display: flex;
+  gap: 2px;
+  flex: 1;
+  height: 18px;
+}
+.strip i {
+  flex: 1;
+  border-radius: 3px;
+}
+.screen {
+  max-width: 570px;
+  aspect-ratio: 16/9;
+  margin: 24px auto;
+  background: #080912;
+  display: grid;
+  place-items: center;
+  border: 6px solid #353c51;
+  border-radius: 14px;
+  padding: 15px;
+  text-align: center;
+  font-size: 42px;
+  overflow-wrap: anywhere;
+  overflow: hidden;
+}
+@media (max-width: 1040px) {
+  .shell {
+    grid-template-columns: 166px minmax(0, 1fr);
+  }
+  main {
+    padding: 24px;
+  }
+  aside {
+    padding: 25px 10px;
+  }
+  .hero {
+    padding: 24px;
+  }
+  .cards button {
+    padding: 13px;
+  }
+  .tabs button {
+    padding: 9px;
+  }
+}

@@ -1,0 +1,8 @@
+packages:
+  - apps/*
+  - packages/*
+  - services/*
+  - drivers/*
+onlyBuiltDependencies:
+  - electron
+  - esbuild

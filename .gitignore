@@ -1,0 +1,10 @@
+.tools/
+node_modules/
+dist/
+target/
+.turbo/
+*.node
+*.log
+.cache/
+.env*
+!.env.example
