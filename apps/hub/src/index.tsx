@@ -37,7 +37,7 @@ const descriptions = {
   designer: 'Tạo mẫu quạt và bố trí LED',
   rgb: 'Tô màu từng bóng',
   display: 'Đổi chữ trên màn hình',
-  monitor: 'Xem trạng thái mô phỏng',
+  monitor: 'Quyền điều khiển, FPS và nhật ký hub ảo',
   fan: 'Thử các chế độ PWM',
   studio: 'Phối lớp và hiệu ứng LED',
 }
@@ -128,7 +128,7 @@ function App() {
       </aside>
       <main>
         <header>
-          <h1>{id === 'hub' ? 'Tổng quan' : titles[id]}</h1>
+          <h1>{id === 'hub' ? 'Tổng quan' : id === 'monitor' ? 'Quản lý hub ảo' : titles[id]}</h1>
           <span className="tag">
             <Box size={15} /> Thiết bị ảo
           </span>

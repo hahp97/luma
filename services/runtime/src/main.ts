@@ -1,3 +1,5 @@
+import { DeviceManager } from './deviceManager'
+import { checkManager } from './checkManager'
 import { checkStudio } from './checkStudio'
 import { Player } from './player'
 import {
@@ -63,18 +65,42 @@ function configure() {
   const program = compile(layout, config)
   player.configure(program.points, program.layers, program.duration)
 }
-function snapshot() {
-  return { ...device.read(), studio: { ...playback, config, overlay: previews.size > 0 } }
+const manager = new DeviceManager()
+let wake: NodeJS.Timeout | undefined
+let wakeAt: number | null = null
+function schedule(now: number) {
+  const next = manager.nextWake(now)
+  if (next === wakeAt) return
+  clearTimeout(wake)
+  wakeAt = next
+  if (next === null) return
+  wake = setTimeout(
+    () => {
+      wakeAt = null
+      manager.advance(performance.now())
+      broadcast()
+    },
+    Math.max(1, Math.ceil(next - now)),
+  )
 }
-let lastUI = 0
+function snapshot(now = performance.now(), base = device.read()) {
+  return {
+    ...base,
+    studio: { ...playback, config, overlay: previews.size > 0 },
+    manager: manager.status(now),
+  }
+}
 function broadcast(frameOnly = false) {
   const now = performance.now()
-  if (frameOnly && now - lastUI < 14) return
-  lastUI = now
-  const state = snapshot()
-  for (const w of windows.values())
+  const base = device.read()
+  manager.offer(base.frame, now)
+  schedule(now)
+  const state = snapshot(now, base)
+  const summary = { ...state, manager: { ...state.manager, logs: [], received: null } }
+  for (const [id, w] of windows) {
     if (!w.isDestroyed() && !w.webContents.isDestroyed() && (!frameOnly || !w.isMinimized()))
-      w.webContents.send('virtual:frame', state)
+      w.webContents.send('virtual:frame', id === 'monitor' ? state : summary)
+  }
 }
 async function open(id: AppId) {
   if (!modules.includes(id)) throw Error('Unknown app')
@@ -85,8 +111,8 @@ async function open(id: AppId) {
     return current
   }
   const w = new BrowserWindow({
-    width: id === 'designer' || id === 'studio' ? 1440 : 1160,
-    height: id === 'designer' || id === 'studio' ? 860 : 790,
+    width: id === 'designer' || id === 'studio' ? 1440 : id === 'monitor' ? 1220 : 1160,
+    height: id === 'designer' || id === 'studio' ? 860 : id === 'monitor' ? 875 : 790,
     minWidth: 930,
     minHeight: 670,
     show: false,
@@ -105,11 +131,16 @@ async function open(id: AppId) {
   windows.set(id, w)
   const sender = w.webContents.id
   const release = () => {
+    if (id === 'monitor' && manager.status(performance.now()).mode !== 'simulation') {
+      manager.close()
+      broadcast()
+    }
     if (previews.has(sender)) {
       updateOverlay(sender, null)
       broadcast()
     }
   }
+  w.on('restore', () => broadcast())
   w.webContents.on('did-start-loading', release)
   w.webContents.on('render-process-gone', release)
   w.on('closed', () => {
@@ -152,7 +183,8 @@ async function smoke() {
       throw Error('Window check failed: ' + id + ' ' + JSON.stringify(result))
     await capture(w, dir, id)
     if (id === 'designer') await checkEditor(w, dir)
-    if (id === 'studio') await checkStudio(w, dir)
+    if (id === 'monitor') await checkManager(w, dir)
+    if (id === 'studio') await checkStudio(w, dir, windows.get('monitor')!)
     console.log(id, 'OK')
   }
   const rgb = windows.get('rgb')!,
@@ -179,7 +211,7 @@ async function boot() {
     broadcast(!changed && state.playing)
   })
   configure()
-  ipcMain.handle('virtual:read', snapshot)
+  ipcMain.handle('virtual:read', () => snapshot())
   ipcMain.handle('virtual:send', (event, command) => {
     if (
       command?.op === 'preview' &&
@@ -189,7 +221,11 @@ async function boot() {
       throw Error('Editor only')
     const designer = event.sender === windows.get('designer')?.webContents
     const studio = event.sender === windows.get('studio')?.webContents
-    if (command?.op === 'layout') {
+    if (command?.op === 'manager') {
+      if (event.sender !== windows.get('monitor')?.webContents) throw Error('Monitor only')
+      manager.command(command, performance.now())
+      if (command.action === 'rate') player.setRate(command.value)
+    } else if (command?.op === 'layout') {
       if (!designer && !studio) throw Error('Editor only')
       layout = parseLayout(command.value)
       configure()
@@ -228,7 +264,11 @@ async function boot() {
   if (check) await smoke()
   else await open(modules.includes(target) ? target : 'designer')
 }
-app.on('before-quit', () => player?.close())
+app.on('before-quit', () => {
+  clearTimeout(wake)
+  manager.close()
+  player?.close()
+})
 app.on('window-all-closed', () => app.quit())
 if (!check && !app.requestSingleInstanceLock()) app.quit()
 else {

@@ -4,7 +4,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { capture } from './checkEditor'
 
-export async function checkStudio(w: BrowserWindow, dir: string) {
+export async function checkStudio(w: BrowserWindow, dir: string, monitor: BrowserWindow) {
   const wc = w.webContents
   const run = (s: string) => wc.executeJavaScript(s)
   async function until(test: string) {
@@ -32,6 +32,20 @@ export async function checkStudio(w: BrowserWindow, dir: string) {
   await run("document.querySelectorAll('.st-preset-card')[3].click()")
   await status("s.studio.config.name==='Polar Night' && s.studio.playing&&s.studio.time>0.6")
   await capture(w, dir, 'studio-aurora')
+  const control = (action: string) =>
+    monitor.webContents.executeJavaScript(
+      "window.luma.send({op:'manager',action:" + JSON.stringify(action) + '})',
+    )
+  await control('clear')
+  await control('standby')
+  await control('claim')
+  await wait(1350)
+  await status(
+    "s.manager.owner==='luma' && s.manager.fps>0 && s.manager.fps<=24 && s.manager.received[1].some(Boolean)",
+  )
+  await capture(monitor, dir, 'hub-live')
+  monitor.close()
+  await status("s.manager.owner==='none' && s.manager.mode==='simulation' && s.studio.playing")
   await click('Tín hiệu')
   await click('Nháy thử')
   await status('s.studio.overlay&&s.studio.playing')

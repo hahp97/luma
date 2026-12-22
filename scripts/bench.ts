@@ -1,3 +1,4 @@
+import { defaultRate } from '../packages/device-sdk/src/manager'
 import { Player } from '../services/runtime/src/player'
 import { compile, capacities } from '../packages/device-sdk/src/compile'
 import { makeLayer } from '../packages/device-sdk/src/studio'
@@ -53,13 +54,14 @@ for (const n of [1, 4]) {
     if (!times.length) throw Error('No frames')
     console.log(
       JSON.stringify({
+        targetFps: defaultRate,
         leds: points.length,
         layers: n,
         seconds: elapsed / 1000,
         frames: samples.length,
         fps: +((1000 * samples.length) / elapsed).toFixed(2),
         p95Ms: +times[Math.floor(times.length * 0.95)].toFixed(2),
-        intervalsOver25ms: times.filter((t) => t > 25).length,
+        lateIntervals: times.filter((t) => t > (1.5 * 1000) / defaultRate).length,
         cpuOneCorePercent: +((used.user + used.system) / (10 * elapsed)).toFixed(2),
       }),
     )

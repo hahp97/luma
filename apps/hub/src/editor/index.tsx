@@ -258,6 +258,7 @@ export default function Designer({ standalone = false }: { standalone?: boolean 
     [Monitor, 'Màn hình', () => window.luma.open('display')],
     [FanIcon, 'Tản nhiệt', () => window.luma.open('fan')],
     [Layers, 'Thư viện', () => modal('library')],
+    [Activity, 'Hub ảo', () => window.luma.open('monitor')],
   ] as const
   const off = scene.fans.filter((f) => f.port < 0).length
   return (
@@ -319,7 +320,9 @@ export default function Designer({ standalone = false }: { standalone?: boolean 
         <div className="line">
           <span className="badge">
             <Box />
-            Mô phỏng
+            {device.manager?.mode === 'exclusive'
+              ? 'LED ảo · ' + device.manager.rate + ' FPS'
+              : 'Mô phỏng'}
           </span>
           <button onClick={() => save()}>
             <Save />

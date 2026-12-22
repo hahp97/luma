@@ -1,3 +1,4 @@
+import type { ManagerCommand, ManagerState } from './manager'
 import type { StudioConfig, StudioState, Transport, LightPoint } from './studio'
 export const modules = ['designer', 'hub', 'rgb', 'display', 'monitor', 'fan', 'studio'] as const
 export type AppId = (typeof modules)[number]
@@ -13,6 +14,7 @@ export const titles: Record<AppId, string> = {
 export const modes = ['independent', 'shared', 'first'] as const
 export type Mode = (typeof modes)[number]
 export type Command =
+  | ManagerCommand
   | { op: 'studio'; value: StudioConfig }
   | { op: 'layout'; value: LightPoint[] }
   | { op: 'transport'; action: Transport; time?: number }
@@ -27,6 +29,7 @@ export type Command =
 export interface Snapshot {
   kind: 'virtual'
   studio?: StudioState
+  manager?: ManagerState
   revision: number
   frame: number[][]
   brightness: number

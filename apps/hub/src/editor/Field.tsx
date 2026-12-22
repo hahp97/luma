@@ -31,6 +31,7 @@ import {
   ArrowUp,
   ArrowLeft,
 } from 'lucide-react'
+import { defaultRate } from '../../../../packages/device-sdk/src/manager'
 import { Face } from './Face'
 import {
   bounds,
@@ -159,6 +160,7 @@ export function Field({
     const r = canvas.current!.getBoundingClientRect()
     return { x: e.clientX - r.left, y: e.clientY - r.top }
   }
+  const rate = device.manager?.rate ?? defaultRate
   const shouldSimulate = playing && scene.effect !== 'rgb'
   const latest = useRef({ scene, phase })
   latest.current = { scene, phase }
@@ -166,7 +168,8 @@ export function Field({
     if (!shouldSimulate) return
     let ended = false,
       timer = 0,
-      last = performance.now()
+      last = performance.now(),
+      due = last
     async function step() {
       const data = latest.current,
         now = performance.now()
@@ -181,7 +184,8 @@ export function Field({
           play(false)
         }
       }
-      if (!ended) timer = window.setTimeout(step, 62)
+      due = Math.max(due + 1000 / rate, performance.now() + 1)
+      if (!ended) timer = window.setTimeout(step, Math.ceil(due - performance.now()))
     }
     void step()
     return () => {
@@ -189,7 +193,7 @@ export function Field({
       window.clearTimeout(timer)
       void send({ op: 'preview', value: null })
     }
-  }, [shouldSimulate])
+  }, [shouldSimulate, rate])
   useLayoutEffect(() => {
     const ro = new ResizeObserver(([r]) => resize({ w: r.contentRect.width, h: r.contentRect.height }))
     ro.observe(canvas.current!)

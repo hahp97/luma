@@ -4,7 +4,7 @@ import { Worker } from 'node:worker_threads'
 import type { Playback, Transport } from '../../../packages/device-sdk/src/studio'
 import type { RenderReply, RenderRequest } from './effectWorker'
 
-const frameInterval = 1000 / 60
+import { defaultRate, type Rate } from '../../../packages/device-sdk/src/manager'
 const powerDuration = 2500
 const effects: Record<Playback['event'], number> = {
   normal: 0,
@@ -18,6 +18,13 @@ type EffectInput = { points: number[]; layers: number[] }
 type Flight = { generation: number; playback: Playback }
 
 export class Player {
+  private frameInterval = 1000 / defaultRate
+  setRate(rate: Rate) {
+    if (this.frameInterval === 1000 / rate) return
+    this.frameInterval = 1000 / rate
+    this.frameTimes.length = 0
+    if (this.playing) this.invalidate()
+  }
   private worker: Worker | null = null
   private input: EffectInput | null = null
   private postedInput: EffectInput | null = null
@@ -218,7 +225,7 @@ export class Player {
     this.advanceClock(now)
     const playback = this.state()
     // Keep the original cadence across a late Windows timer tick, without replaying overdue frames.
-    this.nextFrame = Math.max(this.nextFrame + frameInterval, now + 1)
+    this.nextFrame = Math.max(this.nextFrame + this.frameInterval, now + 1)
     this.dirty = false
     try {
       const worker = this.worker ?? this.createWorker()

@@ -1,4 +1,4 @@
-# Luma 0.3.0
+# Luma 0.4.0-alpha.4
 
 Luma mở thẳng vào Designer với bốn màn Thiết bị (Fan Builder), Ánh sáng (Field), Tín hiệu và Studio. Các cửa sổ Hub, RGB, Display, Monitor, Fan và Studio vẫn hoạt động độc lập. Mỗi ứng dụng có cửa sổ riêng. Các cửa sổ dùng chung một thiết bị mô phỏng trong tiến trình chính Electron.
 
@@ -11,6 +11,7 @@ Nhấp đúp `luma.cmd` hoặc mở PowerShell trong thư mục này.
 ```powershell
 .\luma.cmd start
 .\luma.cmd start --app=studio
+.\luma.cmd start --app=monitor
 .\luma.cmd dev
 .\luma.cmd verify
 ```
@@ -19,6 +20,15 @@ Nhấp đúp `luma.cmd` hoặc mở PowerShell trong thư mục này.
 - `dev` biên dịch lại rồi chạy. Hãy đóng các cửa sổ trước khi build lại để Windows nhả tệp native.
 - `verify` kiểm tra kiểu dữ liệu, build, chạy test Rust và Node rồi mở 7 cửa sổ ẩn để kiểm tra IPC. Ảnh kiểm tra nằm trong `.cache/checks`.
 - Bản máy này có Rust và pnpm ở `.tools`. Lệnh chỉ thêm công cụ vào PATH trong phiên chạy. Node.js dùng bản có sẵn của máy.
+
+## Hub ảo
+
+1. Trong **Studio**, bật một cảnh như Polar Night. Mở **Hub ảo** từ thanh bên Designer hoặc mở Monitor từ Hub. Mặc định Luma chỉ xem trước, chưa gửi dữ liệu đến bộ mô phỏng Leopard.
+2. Chọn **Chuyển sang chờ → Nhận quyền LED** để bắt đầu một phiên ảo. Quan sát 5 dải LED, FPS và nhật ký. Cảnh động dùng mức mặc định 24 FPS. Có thể chọn 12, 18 hoặc 24 FPS cho phiên chạy Luma. Màu tĩnh chỉ gửi một lần nên FPS gửi về 0 khi khung không đổi.
+3. Để thử tranh quyền, bấm **Nhả quyền → Mở app hãng ảo → Nhận quyền LED**. Luma báo bận và không gửi dữ liệu. Chọn **Thoát app hãng ảo** rồi nhận quyền lại. Các nút này chỉ đổi trạng thái trong bộ nhớ.
+4. Trong phiên, thử **Timeout**, **Sai gói**, **Luma lỗi** hoặc **Rút hub ảo**. Sau mỗi lỗi, Luma hủy khung chờ và nhả quyền. Nếu vừa rút, chọn **Cắm lại hub ảo**. Luôn cần bấm nhận quyền lại. Đóng Monitor kết thúc phiên truyền và giữ nguyên cảnh đang phát nếu còn cửa sổ khác.
+
+Mô hình chỉ truyền bố trí và màu LED. Không gửi lệnh PWM. Dây PWM nối xuống main chưa đủ để xác định bên nào đang điều khiển tốc độ thực tế. Bản này không kiểm tra nguồn PWM, phần mềm hãng hoặc phản hồi của firmware.
 
 ## Studio
 
