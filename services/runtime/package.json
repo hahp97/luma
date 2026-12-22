@@ -1,9 +1,9 @@
 {
   "name": "@luma/runtime",
   "private": true,
-  "version": "0.2.0",
+  "version": "0.3.0",
   "type": "module",
   "scripts": {
-    "build": "esbuild src/main.ts src/preload.ts --bundle --platform=node --external:electron --out-extension:.js=.cjs --outdir=dist"
+    "build": "esbuild src/main.ts src/preload.ts src/effectWorker.ts --bundle --platform=node --external:electron --out-extension:.js=.cjs --outdir=dist"
   }
 }

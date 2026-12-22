@@ -29,6 +29,7 @@ type Props = {
   canNext: boolean
   edit: (id: string) => void
   notify: (message: string) => void
+  studioActive: boolean
   frame: number[][]
 }
 const pad = (n: number) => String(n).padStart(2, '0')
@@ -51,6 +52,7 @@ export function Signals({
   edit,
   notify,
   frame,
+  studioActive,
 }: Props) {
   const fans = s.fans
   const selected = ids.flatMap((id) => fans.filter((f) => f.id === id))
@@ -121,7 +123,7 @@ export function Signals({
   )
   useEffect(() => {
     if (!test) return
-    void send({ op: 'preview', value: test }).catch(() => {
+    void send({ op: 'preview', probe: true, value: test }).catch(() => {
       probe(false)
       play(false)
       notify('Không thể dò trên hub ảo')
@@ -134,7 +136,7 @@ export function Signals({
     }
   }, [scanning])
   const example = useMemo(() => project(s, 0), [s])
-  const image = test ?? (s.effect === 'rgb' ? frame : example)
+  const image = test ?? (studioActive || s.effect === 'rgb' ? frame : example)
   const used = (p: number) =>
     fans.filter((f) => f.port === p && !f.source).sort((a, b) => a.start - b.start)
   const cost = first ? (mode === 'series' ? selected.reduce((n, f) => n + size(f), 0) : size(first)) : 0

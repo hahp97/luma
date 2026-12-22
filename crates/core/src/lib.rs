@@ -1,3 +1,6 @@
+mod scene;
+pub use scene::render_scene;
+
 /// RGB24 frame. Offset is local to a single strip.
 pub fn render(colors: &[u32], brightness: u32, offset: usize) -> Result<Vec<u32>, String> {
     if colors.is_empty() || colors.len() > 4096 || brightness > 100 ||

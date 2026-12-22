@@ -1,3 +1,14 @@
+import { checkStudio } from './checkStudio'
+import { Player } from './player'
+import {
+  actions,
+  parseConfig,
+  presets,
+  type Playback,
+  type LightPoint,
+  type StudioConfig,
+} from '../../../packages/device-sdk/src/studio'
+import { compile, parseLayout, unpack, capacities } from '../../../packages/device-sdk/src/compile'
 import { checkEditor, capture } from './checkEditor'
 import { app, BrowserWindow, ipcMain, session } from 'electron'
 import path from 'node:path'
@@ -8,14 +19,62 @@ import { modules, titles, type AppId } from '../../../packages/device-sdk/src/in
 const check = process.argv.includes('--smoke')
 const root = path.resolve(__dirname, '../../..')
 const windows = new Map<AppId, BrowserWindow>()
-const device = new VirtualDevice(require(path.join(root, 'services/runtime/luma.node')).renderFrame)
+const nativePath = path.join(root, 'services/runtime/luma.node')
+const device = new VirtualDevice(require(nativePath).renderFrame)
 const target = process.argv.find((a) => a.startsWith('--app='))?.slice(6) as AppId
 app.setPath('userData', path.join(root, '.cache', check ? 'smoke' : 'local'))
 app.disableHardwareAcceleration()
 app.commandLine.appendSwitch('disable-background-networking')
-function broadcast() {
-  const state = device.read()
-  for (const w of windows.values()) if (!w.isDestroyed()) w.webContents.send('virtual:frame', state)
+const configPath = path.join(app.getPath('userData'), 'studio-v1.json')
+function restoreConfig(): StudioConfig {
+  try {
+    return parseConfig(JSON.parse(fs.readFileSync(configPath, 'utf8')))
+  } catch {
+    return presets[0]
+  }
+}
+let config = check ? presets[0] : restoreConfig()
+let layout: LightPoint[] = []
+let playback: Playback = { playing: false, active: false, time: 0, event: 'normal', progress: 0, fps: 0 }
+// Preview ownership is scoped to the sender. Closing either window preserves the other.
+const previews = new Map<number, { probe: boolean; frame: number[][] }>()
+function updateOverlay(sender: number, frame: number[][] | null, probe = false) {
+  if (frame !== null) {
+    if (
+      !Array.isArray(frame) ||
+      frame.length !== capacities.length ||
+      capacities.some(
+        (n, i) =>
+          !Array.isArray(frame[i]) ||
+          frame[i].length !== n ||
+          Array.from(frame[i]).some((v) => !Number.isInteger(v) || v < 0 || v > 0xffffff),
+      )
+    )
+      throw Error('Invalid preview')
+    previews.delete(sender)
+    previews.set(sender, { probe, frame })
+  } else previews.delete(sender)
+  const entries = [...previews.values()]
+  const current = entries.reverse().find((p) => p.probe) ?? entries[0]
+  device.run({ op: 'preview', value: current?.frame ?? null })
+}
+let player: Player
+function configure() {
+  const program = compile(layout, config)
+  player.configure(program.points, program.layers, program.duration)
+}
+function snapshot() {
+  return { ...device.read(), studio: { ...playback, config, overlay: previews.size > 0 } }
+}
+let lastUI = 0
+function broadcast(frameOnly = false) {
+  const now = performance.now()
+  if (frameOnly && now - lastUI < 14) return
+  lastUI = now
+  const state = snapshot()
+  for (const w of windows.values())
+    if (!w.isDestroyed() && !w.webContents.isDestroyed() && (!frameOnly || !w.isMinimized()))
+      w.webContents.send('virtual:frame', state)
 }
 async function open(id: AppId) {
   if (!modules.includes(id)) throw Error('Unknown app')
@@ -26,8 +85,8 @@ async function open(id: AppId) {
     return current
   }
   const w = new BrowserWindow({
-    width: id === 'designer' ? 1440 : 1160,
-    height: id === 'designer' ? 860 : 790,
+    width: id === 'designer' || id === 'studio' ? 1440 : 1160,
+    height: id === 'designer' || id === 'studio' ? 860 : 790,
     minWidth: 930,
     minHeight: 670,
     show: false,
@@ -44,12 +103,18 @@ async function open(id: AppId) {
     },
   })
   windows.set(id, w)
-  w.on('closed', () => {
-    windows.delete(id)
-    if (id === 'designer') {
-      device.run({ op: 'preview', value: null })
+  const sender = w.webContents.id
+  const release = () => {
+    if (previews.has(sender)) {
+      updateOverlay(sender, null)
       broadcast()
     }
+  }
+  w.webContents.on('did-start-loading', release)
+  w.webContents.on('render-process-gone', release)
+  w.on('closed', () => {
+    windows.delete(id)
+    release()
   })
   w.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
   w.webContents.on('will-navigate', (e) => e.preventDefault())
@@ -87,6 +152,7 @@ async function smoke() {
       throw Error('Window check failed: ' + id + ' ' + JSON.stringify(result))
     await capture(w, dir, id)
     if (id === 'designer') await checkEditor(w, dir)
+    if (id === 'studio') await checkStudio(w, dir)
     console.log(id, 'OK')
   }
   const rgb = windows.get('rgb')!,
@@ -103,11 +169,54 @@ async function boot() {
   session.defaultSession.setPermissionRequestHandler((_web, _perm, cb) => cb(false))
   session.defaultSession.setPermissionCheckHandler(() => false)
   session.defaultSession.setDevicePermissionHandler(() => false)
-  ipcMain.handle('virtual:read', () => device.read())
+  player = new Player(nativePath, (rgb, state) => {
+    const changed =
+      playback.active !== state.active ||
+      playback.playing !== state.playing ||
+      playback.event !== state.event
+    playback = state
+    device.setStudio(state.active ? unpack(layout, rgb) : null)
+    broadcast(!changed && state.playing)
+  })
+  configure()
+  ipcMain.handle('virtual:read', snapshot)
   ipcMain.handle('virtual:send', (event, command) => {
-    if (command?.op === 'preview' && event.sender !== windows.get('designer')?.webContents)
+    if (
+      command?.op === 'preview' &&
+      event.sender !== windows.get('designer')?.webContents &&
+      event.sender !== windows.get('studio')?.webContents
+    )
       throw Error('Editor only')
-    device.run(command)
+    const designer = event.sender === windows.get('designer')?.webContents
+    const studio = event.sender === windows.get('studio')?.webContents
+    if (command?.op === 'layout') {
+      if (!designer && !studio) throw Error('Editor only')
+      layout = parseLayout(command.value)
+      configure()
+    } else if (command?.op === 'studio') {
+      if (!studio && !designer) throw Error('Studio only')
+      const next = parseConfig(command.value)
+      fs.writeFileSync(configPath + '.tmp', JSON.stringify(next), 'utf8')
+      fs.renameSync(configPath + '.tmp', configPath)
+      config = next
+      configure()
+      player.activate()
+      playback = player.state()
+    } else if (command?.op === 'transport') {
+      if (
+        (!studio && !designer) ||
+        !actions.includes(command.action) ||
+        (command.action === 'seek' &&
+          (!Number.isFinite(command.time) || command.time < 0 || command.time > config.duration))
+      )
+        throw Error('Invalid Studio command')
+      player.transport(command.action, command.action === 'seek' ? command.time : undefined)
+      playback = player.state()
+    } else if (command?.op === 'preview') {
+      updateOverlay(event.sender.id, command.value, command.probe === true)
+    } else {
+      device.run(command)
+    }
     broadcast()
   })
   ipcMain.handle('window:open', async (_, id) => {
@@ -119,6 +228,7 @@ async function boot() {
   if (check) await smoke()
   else await open(modules.includes(target) ? target : 'designer')
 }
+app.on('before-quit', () => player?.close())
 app.on('window-all-closed', () => app.quit())
 if (!check && !app.requestSingleInstanceLock()) app.quit()
 else {

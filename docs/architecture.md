@@ -1,4 +1,4 @@
-# Kiến trúc Luma 0.2
+# Kiến trúc Luma 0.3.0
 
 ## Luồng dữ liệu
 
@@ -9,14 +9,14 @@ Mỗi cửa sổ dùng một trình kết xuất React, chọn mô-đun qua URL 
 - `packages/ui` chứa hàm đăng ký nhận trạng thái và các phần tử hiển thị lại được.
 - `services/runtime` quản lý cửa sổ và IPC. Preload chỉ cung cấp read, send, subscribe và open. Renderer không có Node.js. Các quyền thiết bị bị từ chối.
 - `drivers/virtual` kiểm tra dữ liệu ngay tại đầu vào, giữ mô hình mô phỏng và áp dụng giới hạn PWM.
-- `crates/core` xử lý màu RGB24 bằng số nguyên. `crates/bindings` đưa hàm renderFrame sang Node qua napi-rs.
+- `crates/core` xử lý màu RGB24 bằng số nguyên. `crates/bindings` đưa renderFrame và renderScene sang Node qua napi-rs.
 - `tests` kiểm tra các lệnh trên driver mô phỏng dùng mô-đun Rust đã build.
 
 ## Ranh giới mô phỏng
 
 RGB dùng năm dải 60, 20, 120, 20 và 60 bóng. Mười kênh PWM là mô hình riêng. Chưa có thông tin xác nhận cách nối dây giữa quạt và cổng PWM. Ba chế độ trong Fan mô phỏng ba giới hạn có thể gặp. PWM là phần trăm chu kỳ điều khiển, không phải số vòng quay đo được. Các giá trị không điều khiển được hiển thị bằng dấu gạch ngang.
 
-Display mô phỏng nội dung văn bản. Monitor hiển thị dữ liệu trong ứng dụng. Studio dịch màu theo nhịp 100 ms. Rust chạy đồng bộ trên các dải ngắn. Nếu thêm giải mã video hoặc xử lý khung hình lớn, tách công việc đó khỏi luồng Electron chính.
+Display mô phỏng nội dung văn bản. Monitor hiển thị dữ liệu trong ứng dụng. Studio phát cảnh trong worker, với một đồng hồ chung cho các cửa sổ. Nếu thêm giải mã video hoặc xử lý khung hình lớn, tách công việc đó khỏi luồng Electron chính.
 
 ## Mở rộng
 
@@ -34,4 +34,16 @@ Display mô phỏng nội dung văn bản. Monitor hiển thị dữ liệu tron
 
 ## Xem thử trên Field
 
-Khi xem thử, Field lấy mẫu màu tại tọa độ đã biến đổi, rồi gửi một khung ảo đã kiểm tra kích thước qua IPC. Driver dùng Rust để áp độ sáng khi xuất khung. Chỉ cửa sổ Designer được gửi lớp xem thử. Tạm dừng hoặc đóng cửa sổ bỏ lớp này, giữ nguyên dữ liệu RGB gốc. Chế độ kiểm tra dùng thư mục riêng `.cache/smoke`.
+Khi xem thử, Field lấy mẫu màu tại tọa độ đã biến đổi, rồi gửi một khung ảo đã kiểm tra kích thước qua IPC. Driver dùng Rust để áp độ sáng khi xuất khung. Chỉ hai cửa sổ Designer và Studio được gửi lớp xem thử. Tạm dừng hoặc đóng cửa sổ bỏ lớp này, giữ nguyên dữ liệu RGB gốc. Chế độ kiểm tra dùng thư mục riêng `.cache/smoke`.
+
+## Studio và bộ phát
+
+- `studioLayout` gom các điểm theo cổng và địa chỉ. Tọa độ của nguồn quyết định màu theo vị trí. Tất cả các nhánh dùng chung đều đóng góp vào tập đích có thể chọn. Thứ tự toàn dải tăng theo cổng rồi theo địa chỉ và bỏ qua khoảng trống. Quạt chưa gán không tham gia xuất khung.
+- `compile` tạo danh sách điểm, lớp và mặt nạ khi cấu hình hoặc sơ đồ đổi. Từng điểm chứa x, y, pha theo quạt, pha toàn dải và màu tô tay. Mỗi lớp chứa 10 tham số và một giá trị bật/tắt cho mỗi điểm. Thứ tự effectIds trong SDK phải khớp Rust. Dữ liệu IPC được kiểm tra trước khi chuyển cho worker.
+- `Player` dùng đồng hồ đơn điệu, tối đa một yêu cầu đang xử lý. Phản hồi thuộc cấu hình cũ bị loại bỏ. Worker gọi `renderScene` qua N-API. Chỉ khi đổi cấu hình mới cần gửi lại mảng điểm và lớp. Rust trộn các lớp từ dưới lên, áp màu tô tay rồi áp cảnh nguồn PC ảo. Driver ảo áp độ sáng toàn cục khi đọc.
+- Thứ tự ưu tiên là dò LED, xem thử tạm thời trên Field, Studio, RGB thủ công. Runtime theo dõi lớp tạm theo ID cửa sổ và bỏ lớp khi cửa sổ đóng hoặc tải lại. Xem thử 4 mốc màu của Field vẫn được tính cục bộ để giữ hành vi v0.2.
+- Cấu hình Studio đang chỉnh lưu ở `.cache/local/studio-v1.json`. Thư viện và sơ đồ dùng localStorage. Tệp `luma.studio` phiên bản 1 chứa `config` với tên, thời lượng 2–120 giây và 1–16 lớp. Không có lệnh hệ thống trong tệp. Các nút PC ảo chỉ gửi lệnh cho Player.
+
+## Đo hiệu năng
+
+Sau khi build, chạy `.\luma.cmd bench` hoặc `pnpm bench`. Mỗi lượt đo 60 giây sau 1 giây làm nóng, với 280 địa chỉ, một lớp và bốn lớp. Script ghi số khung trả về từ worker, FPS trung bình, khoảng cách khung p95, số khoảng vượt 25 ms và mức CPU của tiến trình quy đổi theo một lõi. Đây là phép đo trước khâu vẽ giao diện. Cửa sổ có thể nhận ít khung hơn do giới hạn cập nhật, thu nhỏ hoặc chi phí vẽ.

@@ -31,7 +31,6 @@ const panels = {
   display: lazy(() => import('../../display/src')),
   monitor: lazy(() => import('../../monitor/src')),
   fan: lazy(() => import('../../fan/src')),
-  studio: lazy(() => import('../../studio/src')),
 }
 const pages = modules.filter((id) => id !== 'hub')
 const descriptions = {
@@ -40,7 +39,7 @@ const descriptions = {
   display: 'Đổi chữ trên màn hình',
   monitor: 'Xem trạng thái mô phỏng',
   fan: 'Thử các chế độ PWM',
-  studio: 'Tạo chuyển động',
+  studio: 'Phối lớp và hiệu ứng LED',
 }
 const hash = location.hash.slice(1) as AppId
 const id = modules.includes(hash) ? hash : 'hub'
@@ -101,6 +100,7 @@ function Hub({ s }: PanelProps) {
 }
 function App() {
   const s = useDevice()
+  if (id === 'designer' || id === 'studio') return null
   const Panel = id === 'hub' ? Hub : panels[id]
   if (!s) return <p>Đang tải mô phỏng…</p>
   return (
@@ -142,9 +142,9 @@ function App() {
   )
 }
 createRoot(document.getElementById('root')!).render(
-  id === 'designer' ? (
+  id === 'designer' || id === 'studio' ? (
     <Suspense fallback={null}>
-      <panels.designer />
+      <panels.designer standalone={id === 'studio'} />
     </Suspense>
   ) : (
     <App />

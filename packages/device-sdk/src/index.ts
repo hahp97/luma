@@ -1,3 +1,4 @@
+import type { StudioConfig, StudioState, Transport, LightPoint } from './studio'
 export const modules = ['designer', 'hub', 'rgb', 'display', 'monitor', 'fan', 'studio'] as const
 export type AppId = (typeof modules)[number]
 export const titles: Record<AppId, string> = {
@@ -12,7 +13,10 @@ export const titles: Record<AppId, string> = {
 export const modes = ['independent', 'shared', 'first'] as const
 export type Mode = (typeof modes)[number]
 export type Command =
-  | { op: 'preview'; value: number[][] | null }
+  | { op: 'studio'; value: StudioConfig }
+  | { op: 'layout'; value: LightPoint[] }
+  | { op: 'transport'; action: Transport; time?: number }
+  | { op: 'preview'; probe?: boolean; value: number[][] | null }
   | { op: 'pixel'; port: number; index: number; color: number }
   | { op: 'fill'; port: number; color: number }
   | { op: 'brightness'; value: number }
@@ -22,6 +26,7 @@ export type Command =
   | { op: 'animate'; value: boolean }
 export interface Snapshot {
   kind: 'virtual'
+  studio?: StudioState
   revision: number
   frame: number[][]
   brightness: number

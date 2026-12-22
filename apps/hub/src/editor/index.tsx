@@ -1,6 +1,7 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, lazy, Suspense } from 'react'
 import {
   LayoutGrid,
+  Clapperboard,
   Network,
   Download,
   Upload,
@@ -22,7 +23,7 @@ import {
   SlidersHorizontal,
   Activity,
 } from 'lucide-react'
-import { useDevice } from '../../../../packages/ui/src'
+import { useDevice, send } from '../../../../packages/ui/src'
 import {
   initial,
   blank,
@@ -42,6 +43,8 @@ import { readTemplate, downloadTemplate, maxFile } from './templateFile'
 import { version } from '../../../../package.json'
 import './editor.css'
 import './signals.css'
+import { studioLayout } from './layout'
+const Studio = lazy(() => import('../../../studio/src'))
 const key = 'luma.workspace.1'
 function restore(): Scene {
   try {
@@ -51,7 +54,8 @@ function restore(): Scene {
   return initial()
 }
 type Dialog = 'library' | 'settings' | 'add' | 'reset' | 'apply' | null
-export default function Designer() {
+export default function Designer({ standalone = false }: { standalone?: boolean }) {
+  const [studio, openStudio] = useState(standalone)
   const [scene, store] = useState<Scene>(restore),
     [ids, pick] = useState(() => scene.fans.slice(0, 3).map((f) => f.id))
   const [draft, update] = useState<Template>(() => blank())
@@ -72,6 +76,29 @@ export default function Designer() {
     clearTimeout(timer.current)
     timer.current = window.setTimeout(() => tell(''), 2700)
   }
+  useEffect(() => {
+    if (!localStorage.getItem(key)) {
+      try {
+        localStorage.setItem(key, JSON.stringify(scene))
+      } catch {
+        toast('Chưa lưu được sơ đồ')
+      }
+    }
+    const sync = (event: StorageEvent) => {
+      if (event.key !== key) return
+      store(restore())
+      past([])
+      next([])
+      pick([])
+    }
+    window.addEventListener('storage', sync)
+    return () => window.removeEventListener('storage', sync)
+  }, [])
+  useEffect(() => {
+    void send({ op: 'layout', value: studioLayout(scene) }).catch(() =>
+      toast('Không đồng bộ được bố trí với Studio'),
+    )
+  }, [scene])
   function persist(s: Scene) {
     store(s)
     try {
@@ -106,6 +133,7 @@ export default function Designer() {
     if (id) update(scene.templates.find((t) => t.id === id)!)
     modal(null)
     wire(false)
+    openStudio(false)
     show(true)
   }
   function fresh() {
@@ -115,6 +143,7 @@ export default function Designer() {
     update(t)
     modal(null)
     wire(false)
+    openStudio(false)
     show(true)
   }
   const previous = scene.templates.find((t) => t.id === draft.id)
@@ -167,12 +196,14 @@ export default function Designer() {
     update(t)
     modal(null)
     wire(false)
+    openStudio(false)
     show(false)
   }
   function cloneTemplate(t: Template) {
     update({ ...t, id: uid(), name: t.name + ' · bản sao' })
     modal(null)
     wire(false)
+    openStudio(false)
     show(true)
   }
   useEffect(() => {
@@ -200,6 +231,7 @@ export default function Designer() {
       () => {
         tell('')
         wire(false)
+        openStudio(false)
         show(false)
       },
     ],
@@ -208,8 +240,19 @@ export default function Designer() {
       'Tín hiệu',
       () => {
         tell('')
+        openStudio(false)
         show(false)
         wire(true)
+      },
+    ],
+    [
+      Clapperboard,
+      'Studio',
+      () => {
+        tell('')
+        show(false)
+        wire(false)
+        openStudio(true)
       },
     ],
     [Monitor, 'Màn hình', () => window.luma.open('display')],
@@ -218,7 +261,10 @@ export default function Designer() {
   ] as const
   const off = scene.fans.filter((f) => f.port < 0).length
   return (
-    <div className={'editor ' + (collapsed ? 'compact' : '')} data-app="designer">
+    <div
+      className={'editor ' + (collapsed ? 'compact' : '')}
+      data-app={standalone ? 'studio' : 'designer'}
+    >
       <nav>
         <button title="Thu gọn thanh bên" className="brand" onClick={() => collapse(!collapsed)}>
           <i />
@@ -231,7 +277,8 @@ export default function Designer() {
             key={name}
             title={name}
             className={
-              (i === (builder ? 1 : signals ? 3 : 2) && !dialog) || (i === 6 && dialog === 'library')
+              (i === (studio ? 4 : builder ? 1 : signals ? 3 : 2) && !dialog) ||
+              (i === 7 && dialog === 'library')
                 ? 'here'
                 : ''
             }
@@ -254,7 +301,7 @@ export default function Designer() {
           </button>
           <span>{builder ? 'Thiết bị' : signals ? 'Hub ảo' : 'Ánh sáng'}</span>
           <ChevronRight />
-          {builder ? 'Tạo mẫu quạt' : signals ? 'Tín hiệu' : 'Sơ đồ'}
+          {studio ? 'Studio' : builder ? 'Tạo mẫu quạt' : signals ? 'Tín hiệu' : 'Sơ đồ'}
         </div>
         <div className="switch modes">
           {['Realistic View', 'LED View'].map((name, i) => (
@@ -280,7 +327,11 @@ export default function Designer() {
           </button>
         </div>
       </header>
-      {builder ? (
+      {studio ? (
+        <Suspense fallback={<section className="desk">Đang mở Studio…</section>}>
+          <Studio scene={scene} led={led} device={device} notify={toast} />
+        </Suspense>
+      ) : builder ? (
         <Builder
           key={draft.id}
           t={draft}
@@ -304,6 +355,7 @@ export default function Designer() {
           edit={edit}
           notify={toast}
           frame={device.frame}
+          studioActive={!!device.studio?.active}
         />
       ) : (
         <Field
@@ -401,6 +453,7 @@ export default function Designer() {
                     modal(null)
                     update(blank())
                     wire(false)
+                    openStudio(false)
                     show(false)
                   }}
                 >

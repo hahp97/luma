@@ -542,6 +542,10 @@ export function Field({
                   small={scale < 1.3}
                   onDot={tool === 'paint' && !hand ? (d) => brush(f, d) : undefined}
                   color={(d) => {
+                    if (device.studio?.active && !shouldSimulate)
+                      return f.port < 0
+                        ? '#404558'
+                        : hex(device.frame[f.port][channel(scene, f, d.address)])
                     if (scene.effect === 'rgb') {
                       const { owner, dot } = sourceDot(scene, f, d)
                       return (
@@ -741,6 +745,21 @@ export function Field({
             <p>Kéo để chọn vùng. Giữ Shift để chọn thêm, nhấp đúp để chỉnh riêng một quạt.</p>
           )}
           <hr />
+          {device.studio?.active && (
+            <>
+              <p className="hint">
+                {shouldSimulate ? 'Đang xem thử trên Field' : 'Đang hiển thị Studio'} ·{' '}
+                {device.studio.config.name}
+              </p>
+              <button
+                className="wide lit"
+                onClick={() => void send({ op: 'transport', action: 'stop' })}
+              >
+                Dừng Studio
+              </button>
+              <hr />
+            </>
+          )}
           <h3>Hiệu ứng toàn cảnh</h3>
           <select
             className="wide"

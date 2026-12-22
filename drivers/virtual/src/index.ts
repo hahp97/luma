@@ -6,7 +6,7 @@ import {
 } from '../../../packages/device-sdk/src/index'
 
 export type Render = (colors: number[], brightness: number, offset: number) => number[]
-const sizes = [60, 20, 120, 20, 60]
+import { capacities as sizes } from '../../../packages/device-sdk/src/compile'
 const palette = [0x62f4ce, 0x45dfed, 0x5da0ff, 0xa88dff, 0xf38aca]
 function integer(value: unknown, max: number) {
   if (typeof value !== 'number' || !Number.isInteger(value) || value < 0 || value > max)
@@ -26,8 +26,15 @@ export class VirtualDevice implements DeviceDriver {
   private step = 0
   private revision = 0
   private preview: number[][] | null = null
+  private studioFrame: number[][] | null = null
+  // The player writes a separate layer so calibration and preview can release it without losing elapsed time.
+  setStudio(frame: number[][] | null) {
+    this.studioFrame = frame
+    this.revision++
+  }
   constructor(private render: Render) {}
   read(): Snapshot {
+    const visible = this.preview ?? this.studioFrame
     return {
       kind: 'virtual',
       revision: this.revision,
@@ -38,8 +45,8 @@ export class VirtualDevice implements DeviceDriver {
       duties: this.levels.map((value, i) =>
         this.mode === 'shared' ? this.levels[0] : this.mode === 'first' && i > 0 ? null : value,
       ),
-      frame: this.preview
-        ? this.preview.map((strip) => this.render(strip, this.brightness, 0))
+      frame: visible
+        ? visible.map((strip) => this.render(strip, this.brightness, 0))
         : this.pixels.map((strip) => this.render(strip, this.brightness, this.step)),
     }
   }

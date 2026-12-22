@@ -1,0 +1,110 @@
+import type { BrowserWindow } from 'electron'
+import { setTimeout as wait } from 'node:timers/promises'
+import fs from 'node:fs'
+import path from 'node:path'
+import { capture } from './checkEditor'
+
+export async function checkStudio(w: BrowserWindow, dir: string) {
+  const wc = w.webContents
+  const run = (s: string) => wc.executeJavaScript(s)
+  async function until(test: string) {
+    for (let i = 0; i < 60; i++) {
+      if (await run(test)) return
+      await wait(100)
+    }
+    throw Error('Studio smoke: ' + test)
+  }
+  async function click(title: string) {
+    const selector =
+      "Array.from(document.querySelectorAll('button')).find(b=>b.title===" +
+      JSON.stringify(title) +
+      '||b.textContent.trim()===' +
+      JSON.stringify(title) +
+      ')'
+    await until('!!' + selector)
+    await run(selector + '.click()')
+    await wait(130)
+  }
+  const status = (expr: string) => until('window.luma.read().then(s=>' + expr + ')')
+  await until(
+    "document.querySelectorAll('.st-fan-select').length===10 && document.querySelectorAll('.st-preset-card').length>=12",
+  )
+  await run("document.querySelectorAll('.st-preset-card')[3].click()")
+  await status("s.studio.config.name==='Polar Night' && s.studio.playing&&s.studio.time>0.6")
+  await capture(w, dir, 'studio-aurora')
+  await click('Tín hiệu')
+  await click('Nháy thử')
+  await status('s.studio.overlay&&s.studio.playing')
+  await click('Dừng dò')
+  await status('!s.studio.overlay&&s.studio.playing&&s.frame[1].some(Boolean)')
+  await click('Ánh sáng')
+  await until("document.querySelectorAll('.instance').length===10")
+  await status("s.studio.active&&s.studio.config.name==='Polar Night'")
+  await click('Studio')
+  await until("document.querySelectorAll('.st-preset-card').length>=12")
+  await run("document.querySelectorAll('.st-preset-card')[1].click()")
+  await status(
+    "s.studio.config.name==='Hyperdrive' && s.studio.playing && s.studio.time>0.2 && s.frame[3].every(v=>!v) && s.frame[0].some(Boolean)",
+  )
+  await click('Tạm dừng')
+  await status('!s.studio.playing && s.studio.active')
+  await capture(w, dir, 'studio-chase')
+  await click('Chọn từng LED')
+  await run(
+    "document.querySelector('.st-fan [data-led]').dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}))",
+  )
+  await status("s.studio.config.layers.at(-1).target.startsWith('led:')")
+  await click('Hoàn tác cảnh')
+  await status("s.studio.config.layers.at(-1).target==='all'")
+  await click('Chọn từng LED')
+  await click('Thêm lớp')
+  await status('s.studio.config.layers.length===3')
+  await click('Hoàn tác cảnh')
+  await status('s.studio.config.layers.length===2')
+  await click('Lưu cảnh')
+  await until("JSON.parse(localStorage.getItem('luma.studio.scenes.1'))?.length===1")
+  await click('Thư viện cảnh')
+  const file = path.join(dir, 'hyperdrive.luma-scene.json')
+  const download = new Promise<boolean>((resolve) => {
+    const timeout = setTimeout(() => resolve(false), 8000)
+    wc.session.once('will-download', (_, item) => {
+      item.setSavePath(file)
+      item.once('done', (_, status) => {
+        clearTimeout(timeout)
+        resolve(status === 'completed')
+      })
+    })
+  })
+  await click('Xuất JSON')
+  if (!(await download)) throw Error('Scene export failed')
+  const raw = JSON.parse(fs.readFileSync(file, 'utf8'))
+  if (raw.format !== 'luma.studio' || raw.config.layers.length !== 2)
+    throw Error('Scene export changed content')
+  raw.config.name = 'Reimport'
+  await run(
+    "(()=>{const el=document.querySelector('.st-dialog input[type=file]'),dt=new DataTransfer();dt.items.add(new File([" +
+      JSON.stringify(JSON.stringify(raw)) +
+      "],'scene.json',{type:'application/json'}));el.files=dt.files;el.dispatchEvent(new Event('change',{bubbles:true}))})()",
+  )
+  await until("!!document.querySelector('.st-dialog .prime')")
+  await run("document.querySelector('.st-dialog .prime').click()")
+  await status("s.studio.config.name==='Reimport' && s.studio.playing")
+  await click('Bật PC')
+  await status("s.studio.event==='boot'&&s.studio.progress>0.08")
+  await capture(w, dir, 'studio-boot')
+  await click('Ngủ')
+  await status("s.studio.event==='sleep'")
+  await click('Tắt PC')
+  await status("s.studio.event==='off'&&!s.studio.playing&&s.frame.flat().every(v=>!v)")
+  await click('Đánh thức')
+  await status("s.studio.event==='wake'&&s.studio.progress>0")
+  await status("s.studio.event==='normal'&&s.studio.playing&&s.frame.flat().some(Boolean)")
+  await click('LED View')
+  w.setSize(960, 690)
+  await wait(350)
+  await capture(w, dir, 'studio-small')
+  await until('document.documentElement.scrollWidth<=innerWidth')
+  await click('Dừng')
+  await status('!s.studio.active && s.frame[3].some(Boolean)')
+  console.log('Studio presets, layers, JSON, boot, sleep, shutdown, wake and release OK')
+}

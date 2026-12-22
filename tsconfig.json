@@ -19,7 +19,8 @@
     "services",
     "drivers",
     "packages",
-    "tests"
+    "tests",
+    "scripts/bench.ts"
   ],
   "exclude": [
     "**/dist",
