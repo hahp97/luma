@@ -21,3 +21,8 @@ Display mô phỏng nội dung văn bản. Monitor hiển thị dữ liệu tron
 ## Mở rộng
 
 Để thêm ứng dụng, khai báo AppId và tiêu đề ở device-sdk, đăng ký biểu tượng cùng mô-đun lazy trong Hub, bổ sung kiểm tra cửa sổ và trạng thái. Khi hỗ trợ thêm thiết bị, cần công bố khả năng của từng thiết bị, tách ánh xạ ARGB và PWM, phân quyền theo từng kênh và đảm bảo chỉ runtime sở hữu kết nối. Không có đường bật driver thật trong phiên bản này.
+## Designer
+
+`apps/hub/src/editor` lưu mẫu vùng sáng riêng với vị trí, phép xoay, lật và địa chỉ của từng quạt. Quạt tham chiếu mẫu qua ID. Mỗi điểm có một chỉ số trong dải địa chỉ liên tục của quạt. Các vùng dùng chung địa chỉ lấy màu của vùng nguồn. Một quạt cần nằm trọn trong một cổng.
+
+Khi xem thử, Field lấy mẫu màu tại tọa độ đã biến đổi, rồi gửi một khung ảo đã kiểm tra kích thước qua IPC. Driver dùng Rust để áp độ sáng khi xuất khung. Chỉ cửa sổ Designer được gửi lớp xem thử. Tạm dừng hoặc đóng cửa sổ bỏ lớp này, giữ nguyên dữ liệu RGB gốc. Chế độ kiểm tra dùng thư mục riêng `.cache/smoke`.

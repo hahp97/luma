@@ -74,3 +74,28 @@ test('only validated simulation commands change state', () => {
   d.run({ op: 'caption', value: 'Xin chào' })
   assert.equal(d.read().caption, 'Xin chào')
 })
+test('preview validates whole frames, leaves fan controls alone and restores manual RGB', () => {
+  const d = create(),
+    before = d.read()
+  const send = (value: unknown) => d.run({ op: 'preview', value })
+  assert.throws(() => send([[1]]))
+  const frame = before.frame.map((row) => row.map(() => 0))
+  send(frame)
+  assert.ok(
+    d
+      .read()
+      .frame.flat()
+      .every((v) => v === 0),
+  )
+  assert.deepEqual(d.read().duties, before.duties)
+  frame[4][0] = -1
+  assert.throws(() => send(frame))
+  assert.ok(
+    d
+      .read()
+      .frame.flat()
+      .every((v) => v === 0),
+  )
+  send(null)
+  assert.deepEqual(d.read().frame, before.frame)
+})

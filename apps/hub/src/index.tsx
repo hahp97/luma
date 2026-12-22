@@ -16,6 +16,7 @@ import { hex, useDevice, type PanelProps } from '../../../packages/ui/src'
 import './style.css'
 
 const icons = {
+  designer: Orbit,
   hub: LayoutGrid,
   rgb: Palette,
   display: Monitor,
@@ -24,6 +25,7 @@ const icons = {
   studio: Clapperboard,
 }
 const panels = {
+  designer: lazy(() => import('./editor')),
   rgb: lazy(() => import('../../rgb/src')),
   display: lazy(() => import('../../display/src')),
   monitor: lazy(() => import('../../monitor/src')),
@@ -32,6 +34,7 @@ const panels = {
 }
 const pages = modules.filter((id) => id !== 'hub')
 const descriptions = {
+  designer: 'Tạo mẫu quạt và bố trí LED',
   rgb: 'Tô màu từng bóng',
   display: 'Đổi chữ trên màn hình',
   monitor: 'Xem trạng thái mô phỏng',
@@ -137,4 +140,12 @@ function App() {
     </div>
   )
 }
-createRoot(document.getElementById('root')!).render(<App />)
+createRoot(document.getElementById('root')!).render(
+  id === 'designer' ? (
+    <Suspense fallback={null}>
+      <panels.designer />
+    </Suspense>
+  ) : (
+    <App />
+  ),
+)

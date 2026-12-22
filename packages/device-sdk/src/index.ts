@@ -1,6 +1,7 @@
-export const modules = ['hub', 'rgb', 'display', 'monitor', 'fan', 'studio'] as const
+export const modules = ['designer', 'hub', 'rgb', 'display', 'monitor', 'fan', 'studio'] as const
 export type AppId = (typeof modules)[number]
 export const titles: Record<AppId, string> = {
+  designer: 'Designer',
   hub: 'Hub',
   rgb: 'RGB',
   display: 'Display',
@@ -11,6 +12,7 @@ export const titles: Record<AppId, string> = {
 export const modes = ['independent', 'shared', 'first'] as const
 export type Mode = (typeof modes)[number]
 export type Command =
+  | { op: 'preview'; value: number[][] | null }
   | { op: 'pixel'; port: number; index: number; color: number }
   | { op: 'fill'; port: number; color: number }
   | { op: 'brightness'; value: number }

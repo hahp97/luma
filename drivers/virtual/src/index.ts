@@ -25,6 +25,7 @@ export class VirtualDevice implements DeviceDriver {
   private animate = false
   private step = 0
   private revision = 0
+  private preview: number[][] | null = null
   constructor(private render: Render) {}
   read(): Snapshot {
     return {
@@ -37,7 +38,9 @@ export class VirtualDevice implements DeviceDriver {
       duties: this.levels.map((value, i) =>
         this.mode === 'shared' ? this.levels[0] : this.mode === 'first' && i > 0 ? null : value,
       ),
-      frame: this.pixels.map((strip) => this.render(strip, this.brightness, this.step)),
+      frame: this.preview
+        ? this.preview.map((strip) => this.render(strip, this.brightness, 0))
+        : this.pixels.map((strip) => this.render(strip, this.brightness, this.step)),
     }
   }
   tick() {
@@ -50,6 +53,18 @@ export class VirtualDevice implements DeviceDriver {
     if (!input || typeof input !== 'object') throw Error('Invalid request')
     const c = input as Record<string, unknown>
     switch (c.op) {
+      case 'preview': {
+        if (c.value === null) {
+          this.preview = null
+          break
+        }
+        if (!Array.isArray(c.value) || c.value.length !== sizes.length) throw Error('Invalid port count')
+        this.preview = c.value.map((row, i) => {
+          if (!Array.isArray(row) || row.length !== sizes[i]) throw Error('Invalid port length')
+          return Array.from(row, (v) => integer(v, 0xffffff))
+        })
+        break
+      }
       case 'pixel':
       case 'fill': {
         const row = this.pixels[integer(c.port, this.pixels.length - 1)]

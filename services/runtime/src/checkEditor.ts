@@ -1,0 +1,143 @@
+import type { BrowserWindow } from 'electron'
+import fs from 'node:fs'
+import path from 'node:path'
+const pause = (ms = 110) => new Promise((resolve) => setTimeout(resolve, ms))
+export async function capture(w: BrowserWindow, dir: string, name: string) {
+  await w.webContents.executeJavaScript(
+    'document.fonts.ready.then(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(true)))))',
+  )
+  await pause(260)
+  await new Promise<void>((resolve, reject) => {
+    const timer = setTimeout(() => reject(Error('No render: ' + name)), 10000)
+    w.webContents.once('paint', (_e, _dirty, image) => {
+      clearTimeout(timer)
+      fs.writeFileSync(path.join(dir, name + '.png'), image.toPNG())
+      resolve()
+    })
+    w.webContents.invalidate()
+  })
+}
+export async function checkEditor(w: BrowserWindow, dir: string) {
+  const wc = w.webContents
+  const run = (js: string) => wc.executeJavaScript(js)
+  async function click(text: string) {
+    await run(
+      "Array.from(document.querySelectorAll('button')).find(b=>b.textContent.trim()===" +
+        JSON.stringify(text) +
+        '||b.title===' +
+        JSON.stringify(text) +
+        ')?.click()',
+    )
+    await pause()
+  }
+  async function assertJS(expr: string) {
+    if (!(await run(expr))) throw Error('Editor smoke: ' + expr)
+  }
+  const total = 'document.querySelectorAll(".instance").length'
+  await assertJS(total + '===10')
+  await click('LED View')
+  await assertJS('document.querySelectorAll(".points").length===10')
+  await capture(w, dir, 'field-led')
+  const pt = await run(
+    "(()=>{const b=document.querySelector('.instance').getBoundingClientRect();return {x:Math.round(b.x+b.width/2),y:Math.round(b.y+b.height/2)}})()",
+  )
+  const mouse = (type: 'mouseMove' | 'mouseDown' | 'mouseUp', x: number, y: number) =>
+    wc.sendInputEvent({
+      type,
+      x,
+      y,
+      button: 'left',
+      clickCount: 1,
+      ...(type === 'mouseMove' ? { modifiers: ['leftbuttondown' as const] } : {}),
+    })
+  mouse('mouseDown', pt.x, pt.y)
+  await pause()
+  mouse('mouseMove', pt.x + 40, pt.y + 23)
+  await pause()
+  mouse('mouseUp', pt.x + 40, pt.y + 23)
+  await pause()
+  await assertJS("JSON.parse(localStorage.getItem('luma.workspace.1')).fans[0].x>220")
+  await click('Hoàn tác · Ctrl Z')
+  await assertJS("JSON.parse(localStorage.getItem('luma.workspace.1')).fans[0].x===220")
+  await click('Tô LED · B')
+  await run(
+    "document.querySelector('.instance [data-led]').dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}))",
+  )
+  await pause()
+  await assertJS(
+    "Object.keys(JSON.parse(localStorage.getItem('luma.workspace.1')).fans[0].ink).length===1",
+  )
+  await click('Hoàn tác · Ctrl Z')
+  await click('Chọn · V')
+  mouse('mouseDown', pt.x, pt.y)
+  mouse('mouseUp', pt.x, pt.y)
+  await pause()
+  await run(
+    "document.querySelector('.instance').dispatchEvent(new MouseEvent('dblclick',{bubbles:true}))",
+  )
+  await pause()
+  await assertJS('!!document.querySelector(\'[aria-label="Cổng ảo"]\')')
+  await run("window.dispatchEvent(new KeyboardEvent('keydown',{key:'a',ctrlKey:true}))")
+  await pause()
+  await assertJS("document.querySelectorAll('.picked').length===10")
+  await run("window.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}))")
+  await pause()
+  mouse('mouseDown', pt.x, pt.y)
+  mouse('mouseUp', pt.x, pt.y)
+  await pause()
+  await click('Nhân bản')
+  await assertJS(total + '===13')
+  await click('Hoàn tác · Ctrl Z')
+  await click('Xem thử')
+  await assertJS("document.querySelector('.bar').textContent.includes('Tạm dừng')")
+  await assertJS("window.luma.read().then(s=>s.kind==='virtual' && s.frame[3].every(v=>v===0))")
+  await click('Tạm dừng')
+  await assertJS('window.luma.read().then(s=>s.frame[3].some(v=>v!==0))')
+  await click('Thiết bị')
+  await click('Realistic View')
+  await assertJS("!!document.querySelector('.fan-preview .housing')")
+  await capture(w, dir, 'builder')
+  await click('Mặt bên')
+  await capture(w, dir, 'side')
+  await click('Mặt trước')
+  await click('LED View')
+  await capture(w, dir, 'builder-led')
+  await click('Vẽ dải tùy chỉnh')
+  const sketch = await run(
+    "(()=>{const b=document.querySelector('.trace').getBoundingClientRect();return {x:Math.round(b.x+b.width/2),y:Math.round(b.y+b.height/3)}})()",
+  )
+  for (const p of [0, 35, 80]) {
+    mouse('mouseDown', sketch.x + p, sketch.y)
+    mouse('mouseUp', sketch.x + p, sketch.y)
+    await pause()
+  }
+  await click('Xong')
+  await assertJS("document.querySelectorAll('.fan-preview [data-led]').length===28")
+  await click('Xóa dải')
+  await assertJS("document.querySelectorAll('.fan-preview [data-led]').length===20")
+  await click('Dò thứ tự LED')
+  await assertJS("!!document.querySelector('.scan')")
+  await click('Kết thúc dò')
+  await run('document.querySelectorAll(".blocks input")[1].click()')
+  await pause()
+  await click('Thêm vào sơ đồ')
+  await assertJS(total + '===13')
+  await assertJS("JSON.parse(localStorage.getItem('luma.workspace.1')).templates.length===2")
+  await click('Hoàn tác · Ctrl Z')
+  await assertJS(total + '===10')
+  await click('Realistic View')
+  await click('Lưu bố trí')
+  const loaded = new Promise<void>((resolve) => wc.once('did-finish-load', () => resolve()))
+  wc.reload()
+  await loaded
+  for (let i = 0; i < 50; i++) {
+    if (await run(total + '===10')) break
+    await pause()
+  }
+  await assertJS(total + '===10')
+  w.setSize(960, 690)
+  await pause(300)
+  await capture(w, dir, 'compact')
+  await assertJS('document.documentElement.scrollWidth<=innerWidth')
+  console.log('Designer virtual controls, templates, drag, undo, preview and both views OK')
+}

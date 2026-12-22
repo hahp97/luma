@@ -1,3 +1,4 @@
+import { checkEditor, capture } from './checkEditor'
 import { app, BrowserWindow, ipcMain, session } from 'electron'
 import path from 'node:path'
 import fs from 'node:fs'
@@ -25,8 +26,8 @@ async function open(id: AppId) {
     return current
   }
   const w = new BrowserWindow({
-    width: 1160,
-    height: 790,
+    width: id === 'designer' ? 1440 : 1160,
+    height: id === 'designer' ? 860 : 790,
     minWidth: 930,
     minHeight: 670,
     show: false,
@@ -43,7 +44,13 @@ async function open(id: AppId) {
     },
   })
   windows.set(id, w)
-  w.on('closed', () => windows.delete(id))
+  w.on('closed', () => {
+    windows.delete(id)
+    if (id === 'designer') {
+      device.run({ op: 'preview', value: null })
+      broadcast()
+    }
+  })
   w.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
   w.webContents.on('will-navigate', (e) => e.preventDefault())
   await w.loadFile(path.join(root, 'apps/hub/dist/index.html'), { hash: id })
@@ -64,6 +71,7 @@ async function checkFan() {
   return true
 }
 async function smoke() {
+  await session.defaultSession.clearStorageData({ storages: ['localstorage'] })
   const dir = path.join(root, '.cache', 'checks')
   fs.mkdirSync(dir, { recursive: true })
   for (const id of modules) {
@@ -77,20 +85,8 @@ async function smoke() {
     })()`)
     if (result?.[0] !== id || result[1] !== 'virtual' || !result[2])
       throw Error('Window check failed: ' + id + ' ' + JSON.stringify(result))
-    // Wait for the renderer and compositor to finish the initial loading frame.
-    await w.webContents.executeJavaScript(
-      'document.fonts.ready.then(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(true)))))'
-    )
-    await new Promise((resolve) => setTimeout(resolve, 180))
-    await new Promise<void>((resolve, reject) => {
-      const timer = setTimeout(() => reject(Error('No offscreen render: ' + id)), 10000)
-      w.webContents.once('paint', (_e, _dirty, image) => {
-        clearTimeout(timer)
-        fs.writeFileSync(path.join(dir, id + '.png'), image.toPNG())
-        resolve()
-      })
-      w.webContents.invalidate()
-    })
+    await capture(w, dir, id)
+    if (id === 'designer') await checkEditor(w, dir)
     console.log(id, 'OK')
   }
   const rgb = windows.get('rgb')!,
@@ -100,7 +96,7 @@ async function smoke() {
   await rgb.webContents.executeJavaScript("window.luma.send({op:'pixel',port:2,index:119,color:0})")
   const ok = await fan.webContents.executeJavaScript('window.luma.read().then(s=>s.frame[2][119]===0)')
   if (!ok) throw Error('Shared state check failed')
-  console.log('6 virtual windows + shared IPC OK')
+  console.log('7 virtual windows + shared IPC OK')
   app.exit(0)
 }
 async function boot() {
@@ -108,7 +104,9 @@ async function boot() {
   session.defaultSession.setPermissionCheckHandler(() => false)
   session.defaultSession.setDevicePermissionHandler(() => false)
   ipcMain.handle('virtual:read', () => device.read())
-  ipcMain.handle('virtual:send', (_, command) => {
+  ipcMain.handle('virtual:send', (event, command) => {
+    if (command?.op === 'preview' && event.sender !== windows.get('designer')?.webContents)
+      throw Error('Editor only')
     device.run(command)
     broadcast()
   })
@@ -119,14 +117,14 @@ async function boot() {
     if (device.tick()) broadcast()
   }, 100)
   if (check) await smoke()
-  else await open(modules.includes(target) ? target : 'hub')
+  else await open(modules.includes(target) ? target : 'designer')
 }
 app.on('window-all-closed', () => app.quit())
 if (!check && !app.requestSingleInstanceLock()) app.quit()
 else {
   app.on('second-instance', (_e, argv) => {
     const id = argv.find((a) => a.startsWith('--app='))?.slice(6) as AppId
-    void open(modules.includes(id) ? id : 'hub')
+    void open(modules.includes(id) ? id : 'designer')
   })
   app
     .whenReady()

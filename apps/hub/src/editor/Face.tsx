@@ -1,0 +1,215 @@
+import { useMemo } from 'react'
+import { dots, label, type Dot, type Template } from './model'
+export type FaceProps = {
+  template: Template
+  led: boolean
+  color: (dot: Dot) => string
+  side?: boolean
+  back?: boolean
+  active?: string
+  onDot?: (d: Dot) => void
+  small?: boolean
+}
+export function Face({ template, led, color, side = false, back, active, onDot, small }: FaceProps) {
+  const points = useMemo(() => dots(template), [template])
+  const shared = new Map<number, string>()
+  for (const d of points) if (!d.z.link) shared.set(d.address, color(d))
+  const edge = points.filter((d) => d.z.kind === 'mirror' && d.z.side === 1)
+  const showSide = !small && !side && !back && !led && !!onDot
+  const spots = points.filter((d) => d.i === 0 && d.z.on)
+  const markers = [
+    spots.find((d) => d.z.kind === 'hub' || d.z.kind === 'outer' || d.z.kind === 'under'),
+    spots.find((d) => d.z.kind === 'mirror'),
+    spots.find((d) => d.z.kind === 'rail'),
+  ]
+  return (
+    <div
+      className={
+        'rotor ' +
+        (led ? 'points ' : 'solid ') +
+        (small ? 'mini ' : '') +
+        (side ? 'side ' : '') +
+        (back ? 'back ' : '')
+      }
+    >
+      {!led && !side && <div className="housing" />}
+      {showSide && edge.length > 0 && (
+        <div className="infinity" style={{ color: color(edge[0]) }}>
+          {[0, 1, 2, 3, 4].map((i) => (
+            <span
+              key={i}
+              style={{
+                inset: i * 2 + 3 + '% ' + (i * 8 + 5) + '%',
+                opacity: 1 - i * 0.17,
+                color: color(edge[i % edge.length]),
+              }}
+            />
+          ))}
+        </div>
+      )}
+      <svg className="lightmap" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+        {led && (
+          <rect
+            x=".4"
+            y=".4"
+            width="99.2"
+            height="99.2"
+            rx="7"
+            fill="#0c1019"
+            stroke="#394359"
+            strokeDasharray="2 2"
+            strokeWidth=".45"
+          />
+        )}
+        {side && (
+          <g>
+            {[0, 1, 2, 3].map((k) => (
+              <g key={k} transform={'translate(0 ' + (k * 23 + 6) + ')'}>
+                <rect
+                  x="0"
+                  y="0"
+                  width="100"
+                  height="19"
+                  rx="2"
+                  fill="#191c26"
+                  stroke="#414452"
+                  strokeWidth=".3"
+                />
+                <text x="5" y="10.4" fill="#ddddea" fontSize="3">
+                  {['Trên', 'Phải', 'Dưới', 'Trái'][k]}
+                </text>
+                <rect x="20" y="2" width="77" height="15" rx="2" fill="#080711" />
+              </g>
+            ))}
+          </g>
+        )}
+        {points.map((d) => {
+          const z = d.z
+          if (side && z.kind !== 'mirror') return null
+          const c = shared.get(d.address) ?? color(d)
+          shared.set(d.address, c)
+          const segment = z.side >= 0
+          const x = side ? 23 + (71 * (d.i + 0.5)) / z.n : d.x,
+            y = side ? 15.5 + z.side * 23 : d.y
+          const length = segment ? 69 / z.n : 0
+          const radius = z.kind === 'under' ? 21 : z.kind === 'outer' ? 40.5 : 15.7
+          const r = Math.min(
+            small ? 2.4 : 1.6,
+            segment ? Math.min(1.42, length * 0.41) : z.path ? 1.75 : (radius * 2.65) / z.n,
+          )
+          const pathRadius = 2 * Math.PI * radius
+          const degrees = (d.i * 360) / z.n
+          const ring = !segment && !z.path
+          const selected = z.id === active && c === '#75fff3'
+          return (
+            <g
+              key={z.id + '-' + d.i}
+              transform={
+                side || led || !segment ? '' : 'rotate(' + 90 * z.side + ' ' + x + ' ' + y + ')'
+              }
+              className={onDot ? 'dot-target' : ''}
+              style={{ color: c }}
+              data-led={d.address}
+              onPointerDown={
+                onDot
+                  ? (e) => {
+                      e.stopPropagation()
+                      onDot(d)
+                    }
+                  : undefined
+              }
+            >
+              <title>
+                {label(z)} · LED {d.address + 1}
+              </title>
+              {led || z.path ? (
+                <circle
+                  cx={x}
+                  cy={y}
+                  r={r}
+                  fill={c}
+                  stroke={selected ? '#fff' : 'none'}
+                  strokeWidth=".28"
+                />
+              ) : ring ? (
+                <circle
+                  cx="50"
+                  cy="50"
+                  r={radius}
+                  fill="none"
+                  stroke={c}
+                  strokeWidth={z.kind === 'under' ? 5.5 : small ? 3.5 : 2.45}
+                  strokeDasharray={(pathRadius / z.n) * 0.85 + ' ' + pathRadius}
+                  transform={'rotate(' + (degrees - 90 - 153 / z.n) + ' 50 50)'}
+                />
+              ) : side ? (
+                <g>
+                  {[0, 1, 2, 3].map((j) => (
+                    <rect
+                      key={j}
+                      x={x - length * 0.48 + j * 0.6}
+                      y={y - 6 + j * 1.55}
+                      width={Math.max(0.6, length * 0.96 - j * 1.2)}
+                      height={12 - j * 3.1}
+                      rx=".7"
+                      strokeWidth=".65"
+                      stroke={c}
+                      fill="none"
+                      opacity={1 - j * 0.2}
+                    />
+                  ))}
+                </g>
+              ) : (
+                <rect
+                  x={x - length * 0.483}
+                  y={y - (z.kind === 'mirror' ? 0.65 : 1)}
+                  rx=".38"
+                  width={length * 0.966}
+                  height={z.kind === 'mirror' ? 1.3 : 2}
+                  fill={c}
+                />
+              )}
+              {led && !small && z.n <= 24 && r > 1.3 && (
+                <text
+                  x={x}
+                  y={y + 0.54}
+                  textAnchor="middle"
+                  fontSize="1.48"
+                  fill="#fff"
+                  stroke="#151529"
+                  strokeWidth=".36"
+                  paintOrder="stroke"
+                  fontWeight={700}
+                >
+                  {d.address + 1}
+                </text>
+              )}
+              {onDot && (
+                <circle
+                  cx={x}
+                  cy={y}
+                  r={segment ? Math.min(1.45, r) : Math.max(r, 2)}
+                  fill="transparent"
+                />
+              )}
+            </g>
+          )
+        })}
+      </svg>
+      {showSide &&
+        markers.map(
+          (d, i) =>
+            d && (
+              <button
+                key={i}
+                className={'marker mark' + i}
+                title={label(d.z)}
+                onClick={() => onDot?.(d)}
+              >
+                0{i + 1}
+              </button>
+            ),
+        )}
+    </div>
+  )
+}
