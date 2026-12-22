@@ -112,7 +112,7 @@ fn layer(raw: &[f64], seconds: f64) -> Result<Layer<'_>, String> {
     let [effect, a, b, speed, angle, opacity, blend, width, scale, path, mask @ ..] = raw else {
         unreachable!("effect layers contain a fixed header");
     };
-    if !integer(*effect, 13.0)
+    if !integer(*effect, 22.0)
         || !integer(*a, RGB24)
         || !integer(*b, RGB24)
         || !range(*speed, 0.1, 5.0)
@@ -233,6 +233,35 @@ impl Layer<'_> {
                     unit((6.0 * (hue + offset).rem_euclid(1.0) - 3.0).abs() - 1.0)
                 }))
             }
+            // Path effects follow calibrated LED order, including mirrored branches.
+            14 => {
+                let step = (path * self.scale * 12.0).floor().rem_euclid(12.0);
+                let head = (time * 12.0).floor().rem_euclid(12.0);
+                self.b.dim(0.12).mix(self.a, if step == head {1.0} else {0.0})
+            }
+            15 => {
+                let fill = time.rem_euclid(1.0);
+                let v = smooth((fill - (path*self.scale).rem_euclid(1.0)) / (self.width*0.2) + 0.5);
+                self.b.mix(self.a, if time.rem_euclid(2.0)<1.0 {v} else {1.0-v})
+            }
+            16 => self.b.mix(self.a, pulse(path*self.scale-time)*0.5 + pulse(path*self.scale+time)*0.5),
+            17 => self.b.mix(self.a, pulse(phase).powf(1.0/self.width)),
+            18 => {
+                let gap = 0.48*pulse(time);
+                let d = (path-0.5).abs();
+                let light = 1.0-smooth((d-gap).abs()/(self.width*0.5));
+                self.a.mix(self.b,smooth(path)).dim(0.05+0.95*light)
+            }
+            19 => self.b.mix(self.a,smooth((pulse(time)-(path-0.5).abs()*2.0)/self.width+0.5)),
+            20 => {
+                let depth = (path*3.0*self.scale-time).rem_euclid(1.0);
+                self.a.mix(self.b,depth).dim((1.0-depth).powf(0.5/self.width))
+            }
+            21 => {
+                let tail=(time-path*self.scale).rem_euclid(1.0);
+                self.b.dim(0.12).mix(self.a, if tail<self.width {1.0} else {0.0})
+            }
+            22 => self.b.mix(self.a,pulse(path*self.scale*3.0-time).powf(1.0/self.width)),
             _ => unreachable!("validated effect id"),
         }
     }
@@ -373,7 +402,7 @@ mod tests {
 
     #[test]
     fn animations_are_deterministic_and_vary_with_time() {
-        for effect in 1..=13 {
+        for effect in 1..=22 {
             let layer = basic(effect, 0xc8ff30, 0x1000d0);
             let first = frame(&layer, 0.25);
             assert_eq!(first, frame(&layer, 0.25), "effect {effect}");

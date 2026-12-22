@@ -1,4 +1,4 @@
-# Kiến trúc Luma 0.4.0-alpha.4
+# Kiến trúc Luma 0.5.0
 
 ## Luồng dữ liệu
 
@@ -7,7 +7,7 @@ Mỗi cửa sổ dùng một trình kết xuất React, chọn mô-đun qua URL 
 - `apps/hub` chứa điểm vào React và định tuyến. Các thư mục còn lại trong `apps` chứa mô-đun độc lập.
 - `packages/device-sdk` định nghĩa AppId, Command, Snapshot, Bridge và DeviceDriver.
 - `packages/ui` chứa hàm đăng ký nhận trạng thái và các phần tử hiển thị lại được.
-- `services/runtime` quản lý cửa sổ và IPC. Preload chỉ cung cấp read, send, subscribe và open. Renderer không có Node.js. Các quyền thiết bị bị từ chối.
+- `services/runtime` quản lý cửa sổ và IPC. Preload cung cấp read, send, subscribe, open và sample cho bản xem trước. Renderer không có Node.js. Các quyền thiết bị bị từ chối.
 - `drivers/virtual` kiểm tra dữ liệu ngay tại đầu vào, giữ mô hình mô phỏng và áp dụng giới hạn PWM.
 - `crates/core` xử lý màu RGB24 bằng số nguyên. `crates/bindings` đưa renderFrame và renderScene sang Node qua napi-rs.
 - `tests` kiểm tra các lệnh trên driver mô phỏng dùng mô-đun Rust đã build.
@@ -23,7 +23,7 @@ Display mô phỏng nội dung văn bản. Monitor hiển thị dữ liệu tron
 Electron giữ một DeviceManager dùng chung. Chỉ cửa sổ Monitor được gửi lệnh quản lý. Ở chế độ mô phỏng và chờ, không gửi gói. Khi người dùng nhận quyền từ chế độ chờ, bộ giả lập kiểm tra cổng còn trống trước khi cho Luma gửi bố trí và khung màu đầu tiên. Một bên giữ cổng thì bên kia bị từ chối. Không tự thử lại, không mở hay đóng ứng dụng bên ngoài.
 
 - `drivers/virtual/src/leopard.ts` mô phỏng hồ sơ mẫu ngoại tuyến. Bộ nhận chấp nhận đúng gói bố trí 34 byte rồi mới cho phép gói màu 849 byte gồm 8 byte đầu, 280 bộ RGB và một byte XOR. Bộ nhận tách khung thành 5 dải để Monitor hiển thị độc lập với dữ liệu nguồn. Không có lệnh PWM, ghi cấu hình bền vững hay giao tiếp USB/COM.
-- Đầu vào là màu cuối cùng sau khi điều chỉnh độ sáng. Studio và Field dùng chung mục tiêu 12, 18 hoặc 24 FPS, mặc định 24. Bộ gửi giới hạn số khung trong một giây trượt, giữ tối đa một khung mới nhất, loại màu trùng và bỏ qua các nhịp đã trễ. FPS gửi tính trên các gói RGB hợp lệ mà bộ nhận ảo đã xử lý trong giây vừa qua. Nhật ký lưu tối đa 60 mục, lấy mẫu RGB tối đa một lần mỗi giây trong phiên.
+- Đầu vào là màu cuối cùng sau khi điều chỉnh độ sáng. Studio và Field dùng chung mục tiêu 12, 18, 24, 30, 42 hoặc 60 FPS, mặc định 24. Bộ gửi giới hạn số khung trong một giây trượt, giữ tối đa một khung mới nhất, loại màu trùng và bỏ qua các nhịp đã trễ. FPS gửi tính trên các gói RGB hợp lệ mà bộ nhận ảo đã xử lý trong giây vừa qua. Nhật ký lưu tối đa 60 mục, lấy mẫu RGB tối đa một lần mỗi giây trong phiên.
 - Mất kết nối, lỗi gói, hết thời gian chờ hoặc lỗi tiến trình giả lập sẽ hủy khung chờ và trả về chế độ chờ. Đóng, tải lại hoặc mất tiến trình hiển thị Monitor trả về mô phỏng. Khoảng chờ 450 ms và quy tắc giữ cổng là giả định để thử phần mềm. Chưa xác minh cơ chế phản hồi, quyền truy cập hoặc tốc độ của hub thật.
 
 ## Mở rộng

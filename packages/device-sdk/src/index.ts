@@ -44,6 +44,7 @@ export interface DeviceDriver {
   tick(): boolean
 }
 export interface Bridge {
+  sample(id: number): Promise<Uint32Array>
   read(): Promise<Snapshot>
   send(command: Command): Promise<void>
   open(app: AppId): Promise<void>

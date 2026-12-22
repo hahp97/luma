@@ -55,6 +55,7 @@ for (const n of [1, 4]) {
     console.log(
       JSON.stringify({
         targetFps: defaultRate,
+        rssMiB: +(process.memoryUsage().rss / 1048576).toFixed(1),
         leds: points.length,
         layers: n,
         seconds: elapsed / 1000,

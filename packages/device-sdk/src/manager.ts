@@ -1,4 +1,4 @@
-export const rates = [12, 18, 24] as const
+export const rates = [12, 18, 24, 30, 42, 60] as const
 export type Rate = (typeof rates)[number]
 export const defaultRate: Rate = 24
 export type LinkMode = 'simulation' | 'standby' | 'exclusive'

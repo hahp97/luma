@@ -30,6 +30,7 @@ import {
   X,
   Zap,
 } from 'lucide-react'
+import { parsePack, collectionFile } from '../../../packages/device-sdk/src/pack'
 import { Face } from '../../hub/src/editor/Face'
 import { channel, count, dots, label, model, type Scene } from '../../hub/src/editor/model'
 import { send, hex } from '../../../packages/ui/src'
@@ -43,6 +44,7 @@ import {
   type Layer,
   type StudioConfig,
 } from '../../../packages/device-sdk/src/studio'
+import { Collection } from './Collection'
 import './studio.css'
 
 type Props = {
@@ -52,7 +54,7 @@ type Props = {
   notify: (message: string) => void
 }
 type TargetOption = { value: string; label: string }
-type SavedScene = { id: string; config: StudioConfig }
+type SavedScene = { id: string; config: StudioConfig; author?: string }
 const savedKey = 'luma.studio.scenes.1'
 const eventNames = {
   normal: 'Sẵn sàng',
@@ -76,7 +78,15 @@ function readSaved(): SavedScene[] {
     if (!Array.isArray(records)) return []
     return records.slice(0, 24).flatMap((r) => {
       try {
-        return typeof r?.id === 'string' ? [{ id: r.id, config: parseConfig(r.config) }] : []
+        return typeof r?.id === 'string'
+          ? [
+              {
+                id: r.id,
+                config: parseConfig(r.config),
+                author: typeof r.author === 'string' ? r.author.slice(0, 80) : undefined,
+              },
+            ]
+          : []
       } catch {
         return []
       }
@@ -205,8 +215,11 @@ export default function Studio({ scene, led, device, notify }: Props) {
   const [zoom, setZoom] = useState(1)
   const [measure, setMeasure] = useState({ w: 750, h: 480 })
   const [pickLed, setPickLed] = useState(false)
+  const [collection, showCollection] = useState(false)
   const [library, openLibrary] = useState(false)
   const [saved, setSaved] = useState(readSaved)
+  const [pack, review] = useState<ReturnType<typeof parsePack> | null>(null)
+  const [author, credit] = useState('')
   const [pending, askImport] = useState<StudioConfig | null>(null)
   const [dropLayer, setDropLayer] = useState<string | null>(null)
   const [history, setHistory] = useState<StudioConfig[]>([])
@@ -314,15 +327,23 @@ export default function Studio({ scene, led, device, notify }: Props) {
     select(next.id)
     void apply({ ...config, layers: list })
   }
-  function exportScene() {
+  function exportScene(bundle = false) {
+    const json = bundle
+      ? collectionFile(
+          author,
+          saved.map((s) => s.config),
+        )
+      : JSON.stringify({ format: 'luma.studio', version: 1, config }, null, 2)
     const url = URL.createObjectURL(
-      new Blob([JSON.stringify({ format: 'luma.studio', version: 1, config }, null, 2)], {
+      new Blob([json], {
         type: 'application/json',
       }),
     )
     const a = document.createElement('a')
     a.href = url
-    a.download = (config.name.replace(/[^\p{L}\d _-]+/gu, '-') || 'luma') + '.luma-scene.json'
+    a.download = bundle
+      ? 'Luma.luma-collection.json'
+      : (config.name.replace(/[^\p{L}\d _-]+/gu, '-') || 'luma') + '.luma-scene.json'
     a.click()
     window.setTimeout(() => URL.revokeObjectURL(url), 10000)
   }
@@ -331,9 +352,13 @@ export default function Studio({ scene, led, device, notify }: Props) {
     e.currentTarget.value = ''
     if (!chosen) return
     try {
-      if (chosen.size > 96_000) throw Error()
+      if (chosen.size > 2_304_000) throw Error()
       const data = JSON.parse(await chosen.text())
-      if (data?.format !== 'luma.studio' || data.version !== 1) throw Error()
+      if (data?.format === 'luma.collection') {
+        review(parsePack(data))
+        return
+      }
+      if (chosen.size > 96000 || data?.format !== 'luma.studio' || data.version !== 1) throw Error()
       askImport(parseConfig(data.config))
     } catch {
       notify('Tệp cảnh Luma không hợp lệ.')
@@ -384,6 +409,9 @@ export default function Studio({ scene, led, device, notify }: Props) {
             </div>
           </div>
           <div className="st-toolbar-actions">
+            <button className="fc-launch" title="Fan Collection" onClick={() => showCollection(true)}>
+              Fan Collection
+            </button>
             <button title="Hoàn tác cảnh" onClick={() => void restore(true)} disabled={!history.length}>
               <Undo2 />
             </button>
@@ -586,6 +614,15 @@ export default function Studio({ scene, led, device, notify }: Props) {
           </div>
         </div>
 
+        {collection && (
+          <Collection
+            close={() => showCollection(false)}
+            apply={(p) => {
+              showCollection(false)
+              load(p)
+            }}
+          />
+        )}
         {library && (
           <div className="st-overlay">
             <div className="st-dialog" role="dialog" aria-modal="true" aria-label="Thư viện cảnh">
@@ -599,7 +636,7 @@ export default function Studio({ scene, led, device, notify }: Props) {
                 <button onClick={() => file.current?.click()}>
                   <Upload /> Nhập JSON
                 </button>
-                <button onClick={exportScene}>
+                <button onClick={() => exportScene()}>
                   <Download /> Xuất JSON
                 </button>
               </div>
@@ -613,6 +650,19 @@ export default function Studio({ scene, led, device, notify }: Props) {
                 }}
                 hidden
               />
+              <div className="st-library-tools">
+                <input
+                  placeholder="Tác giả bộ sưu tập"
+                  aria-label="Tác giả bộ sưu tập"
+                  maxLength={80}
+                  value={author}
+                  onChange={(e) => credit(e.target.value)}
+                  style={{ minWidth: 0, width: 150 }}
+                />
+                <button disabled={!saved.length} onClick={() => exportScene(true)}>
+                  Xuất bộ ({saved.length})
+                </button>
+              </div>
               {saved.length === 0 && <p>Chọn Lưu để thêm cảnh đang chỉnh vào thư viện.</p>}
               <ul>
                 {saved.map((item) => (
@@ -620,6 +670,7 @@ export default function Studio({ scene, led, device, notify }: Props) {
                     <button title={'Mở ' + item.config.name} onClick={() => load(item.config)}>
                       <FolderOpen />
                       {item.config.name}
+                      {item.author ? ' · ' + item.author : ''}
                     </button>
                     <button
                       title={'Xóa ' + item.config.name}
@@ -630,6 +681,52 @@ export default function Studio({ scene, led, device, notify }: Props) {
                   </li>
                 ))}
               </ul>
+            </div>
+          </div>
+        )}
+        {pack && (
+          <div className="st-overlay">
+            <div className="st-dialog" role="dialog" aria-label="Nhập bộ sưu tập">
+              <div className="st-dialog-head">
+                <h3>Nhập bộ sưu tập</h3>
+                <button title="Hủy" onClick={() => review(null)}>
+                  <X />
+                </button>
+              </div>
+              <p>
+                {pack.author || 'Chưa ghi tác giả'} · {pack.scenes.length} cảnh
+              </p>
+              <p>{pack.scenes.map((s) => s.name).join(' · ')}</p>
+              <p>Bỏ qua tên trùng. Giữ nguyên cảnh đang phát.</p>
+              <button
+                className="prime"
+                onClick={() => {
+                  const existing = readSaved()
+                  const fresh = pack.scenes.filter(
+                    (s) => !existing.some((r) => r.config.name === s.name),
+                  )
+                  if (existing.length + fresh.length > 24) {
+                    review(null)
+                    notify('Không đủ chỗ trong thư viện 24 cảnh.')
+                    return
+                  }
+                  if (
+                    putSaved([
+                      ...existing,
+                      ...fresh.map((config) => ({
+                        id: crypto.randomUUID(),
+                        config,
+                        author: pack.author,
+                      })),
+                    ])
+                  ) {
+                    review(null)
+                    openLibrary(true)
+                  }
+                }}
+              >
+                Nhập vào thư viện
+              </button>
             </div>
           </div>
         )}

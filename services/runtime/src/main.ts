@@ -1,3 +1,4 @@
+import { renderSample } from './sample'
 import { DeviceManager } from './deviceManager'
 import { checkManager } from './checkManager'
 import { checkStudio } from './checkStudio'
@@ -211,6 +212,13 @@ async function boot() {
     broadcast(!changed && state.playing)
   })
   configure()
+  const samples = new Map<number, Uint32Array>()
+  ipcMain.handle('virtual:sample', (event, id: number) => {
+    if (!['studio', 'designer'].some((k) => windows.get(k as AppId)?.webContents === event.sender))
+      throw Error('Studio only')
+    if (!samples.has(id)) samples.set(id, renderSample(id, require(nativePath).renderScene))
+    return samples.get(id)
+  })
   ipcMain.handle('virtual:read', () => snapshot())
   ipcMain.handle('virtual:send', (event, command) => {
     if (
