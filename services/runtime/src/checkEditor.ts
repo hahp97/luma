@@ -35,6 +35,43 @@ export async function checkEditor(w: BrowserWindow, dir: string) {
   }
   const total = 'document.querySelectorAll(".instance").length'
   await assertJS(total + '===10')
+  await click('Tín hiệu')
+  await assertJS(
+    "document.querySelectorAll('.node').length===10 && document.querySelectorAll('.marked').length===3",
+  )
+  await capture(w, dir, 'signals')
+  await click('Song song')
+  await click('Áp dụng')
+  const saved = "JSON.parse(localStorage.getItem('luma.workspace.1'))"
+  await assertJS(saved + '.fans[1].source===' + saved + '.fans[0].id && ' + saved + '.fans[1].start===0')
+  await click('Mirror')
+  await click('Áp dụng')
+  await assertJS(saved + '.fans[2].mirrored===true')
+  await click('Hoàn tác kết nối')
+  await assertJS("document.querySelector('.routing .chosen').textContent==='Song song'")
+  await click('Làm lại kết nối')
+  await assertJS("document.querySelector('.routing .chosen').textContent==='Mirror'")
+  await click('Nháy thử')
+  await assertJS(
+    'window.luma.read().then(s=>s.kind==="virtual"&&s.frame.flat().filter(Boolean).length===8)',
+  )
+  await click('Từng LED')
+  await assertJS('window.luma.read().then(s=>s.frame.flat().filter(Boolean).length===1)')
+  await click('Dừng dò')
+  await assertJS('window.luma.read().then(s=>s.frame.flat().filter(Boolean).length===280)')
+  await click('LED View')
+  await capture(w, dir, 'mirror')
+  await click('Nháy thử')
+  await assertJS('window.luma.read().then(s=>s.frame[0][0]!==0)')
+  await pause(650)
+  await assertJS('window.luma.read().then(s=>s.frame.flat().every(v=>!v))')
+  await click('Dừng dò')
+  await click('Quét tự động')
+  await click('Ánh sáng')
+  await assertJS('window.luma.read().then(s=>s.frame.flat().filter(Boolean).length===280)')
+  await click('Hoàn tác · Ctrl Z')
+  await click('Hoàn tác · Ctrl Z')
+  await assertJS(saved + '.fans[2].start===40')
   await click('LED View')
   await assertJS('document.querySelectorAll(".points").length===10')
   await capture(w, dir, 'field-led')
@@ -102,6 +139,20 @@ export async function checkEditor(w: BrowserWindow, dir: string) {
   await click('Mặt trước')
   await click('LED View')
   await capture(w, dir, 'builder-led')
+  await click('Hiệu chỉnh thứ tự')
+  await assertJS("document.querySelectorAll('.mapping-row').length===20")
+  await run(
+    "(()=>{const rows=document.querySelectorAll('.mapping-row'),dt=new DataTransfer();for(const [i,type] of [[0,'dragstart'],[3,'dragover'],[3,'drop']])rows[i].dispatchEvent(new DragEvent(type,{dataTransfer:dt,bubbles:true,cancelable:true}))})()",
+  )
+  await pause()
+  await assertJS("document.querySelector('.fan-preview [data-led]').dataset.led==='3'")
+  await capture(w, dir, 'calibration')
+  await click('Theo vùng')
+  await assertJS("document.querySelectorAll('.mapping-row').length===7")
+  await click('Dịch xuống')
+  await assertJS("document.querySelector('.fan-preview [data-led]').dataset.led==='5'")
+  await click('Khôi phục thứ tự mặc định')
+  await click('Về vùng LED')
   await click('Vẽ dải tùy chỉnh')
   const sketch = await run(
     "(()=>{const b=document.querySelector('.trace').getBoundingClientRect();return {x:Math.round(b.x+b.width/2),y:Math.round(b.y+b.height/3)}})()",
@@ -126,6 +177,32 @@ export async function checkEditor(w: BrowserWindow, dir: string) {
   await click('Hoàn tác · Ctrl Z')
   await assertJS(total + '===10')
   await click('Realistic View')
+  await click('Thư viện')
+  const exported = path.join(dir, 'sample.fan.json')
+  const ready = new Promise<boolean>((resolve) => {
+    const timer = setTimeout(() => resolve(false), 6000)
+    wc.session.once('will-download', (_, item) => {
+      item.setSavePath(exported)
+      item.once('done', (_, state) => {
+        clearTimeout(timer)
+        resolve(state === 'completed')
+      })
+    })
+  })
+  await click('Xuất mẫu JSON')
+  if (!(await ready)) throw Error('Export failed')
+  const raw = fs.readFileSync(exported, 'utf8')
+  await run(
+    "(()=>{const input=document.querySelector('input[type=file]'),dt=new DataTransfer();dt.items.add(new File([" +
+      JSON.stringify(raw) +
+      "],'fan.json',{type:'application/json'}));input.files=dt.files;input.dispatchEvent(new Event('change',{bubbles:true}))})()",
+  )
+  await pause(250)
+  await assertJS(
+    saved + '.templates.length===2 && ' + saved + '.templates[0].id!==' + saved + '.templates[1].id',
+  )
+  await click('Đóng')
+  await click('Hoàn tác · Ctrl Z')
   await click('Lưu bố trí')
   const loaded = new Promise<void>((resolve) => wc.once('did-finish-load', () => resolve()))
   wc.reload()
@@ -139,5 +216,15 @@ export async function checkEditor(w: BrowserWindow, dir: string) {
   await pause(300)
   await capture(w, dir, 'compact')
   await assertJS('document.documentElement.scrollWidth<=innerWidth')
+  await click('Tín hiệu')
+  await capture(w, dir, 'signals-small')
+  await assertJS(
+    "document.querySelector('.inspector .scroll').scrollWidth<=document.querySelector('.inspector .scroll').clientWidth",
+  )
+  await click('Thiết bị')
+  await click('Hiệu chỉnh thứ tự')
+  await capture(w, dir, 'calibration-small')
+  await assertJS("document.querySelector('.mapping-list').clientHeight>78")
+  console.log('Signal routing, LED calibration, virtual blinking and JSON import/export OK')
   console.log('Designer virtual controls, templates, drag, undo, preview and both views OK')
 }

@@ -13,6 +13,7 @@ import {
 } from 'lucide-react'
 import { modules, titles, type AppId } from '../../../packages/device-sdk/src'
 import { hex, useDevice, type PanelProps } from '../../../packages/ui/src'
+import { version } from '../../../package.json'
 import './style.css'
 
 const icons = {
@@ -43,7 +44,7 @@ const descriptions = {
 }
 const hash = location.hash.slice(1) as AppId
 const id = modules.includes(hash) ? hash : 'hub'
-document.title = 'Luma ' + titles[id]
+document.title = 'Luma v' + version + ' · ' + titles[id]
 
 function Hub({ s }: PanelProps) {
   return (
@@ -123,7 +124,7 @@ function App() {
             </button>
           )
         })}
-        <small>v0.1.0 · Virtual</small>
+        <small>v{version} · Virtual</small>
       </aside>
       <main>
         <header>

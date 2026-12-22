@@ -1,6 +1,9 @@
 import { useState, useEffect, useRef } from 'react'
 import {
   LayoutGrid,
+  Network,
+  Download,
+  Upload,
   Box,
   Lightbulb,
   Monitor,
@@ -34,7 +37,11 @@ import {
 } from './model'
 import { Field } from './Field'
 import { Builder } from './Builder'
+import { Signals } from './Signals'
+import { readTemplate, downloadTemplate, maxFile } from './templateFile'
+import { version } from '../../../../package.json'
 import './editor.css'
+import './signals.css'
 const key = 'luma.workspace.1'
 function restore(): Scene {
   try {
@@ -48,6 +55,9 @@ export default function Designer() {
   const [scene, store] = useState<Scene>(restore),
     [ids, pick] = useState(() => scene.fans.slice(0, 3).map((f) => f.id))
   const [draft, update] = useState<Template>(() => blank())
+  const [signals, wire] = useState(false)
+  const [historyRevision, bump] = useState(0)
+  const fileInput = useRef<HTMLInputElement>(null)
   const [builder, show] = useState(false),
     [dialog, modal] = useState<Dialog>(null)
   const [led, toggle] = useState(false),
@@ -79,12 +89,14 @@ export default function Designer() {
   }
   function undo() {
     if (!history.length) return
+    bump((v) => v + 1)
     persist(history[history.length - 1])
     past(history.slice(0, -1))
     next([scene, ...future])
   }
   function redo() {
     if (!future.length) return
+    bump((v) => v + 1)
     persist(future[0])
     past([...history, scene])
     next(future.slice(1))
@@ -93,6 +105,7 @@ export default function Designer() {
     tell('')
     if (id) update(scene.templates.find((t) => t.id === id)!)
     modal(null)
+    wire(false)
     show(true)
   }
   function fresh() {
@@ -101,6 +114,7 @@ export default function Designer() {
     t.name = 'Quạt tùy chỉnh ' + (scene.templates.length + 1)
     update(t)
     modal(null)
+    wire(false)
     show(true)
   }
   const previous = scene.templates.find((t) => t.id === draft.id)
@@ -152,11 +166,13 @@ export default function Designer() {
     pick(list.map((f) => f.id))
     update(t)
     modal(null)
+    wire(false)
     show(false)
   }
   function cloneTemplate(t: Template) {
     update({ ...t, id: uid(), name: t.name + ' · bản sao' })
     modal(null)
+    wire(false)
     show(true)
   }
   useEffect(() => {
@@ -183,7 +199,17 @@ export default function Designer() {
       'Ánh sáng',
       () => {
         tell('')
+        wire(false)
         show(false)
+      },
+    ],
+    [
+      Network,
+      'Tín hiệu',
+      () => {
+        tell('')
+        show(false)
+        wire(true)
       },
     ],
     [Monitor, 'Màn hình', () => window.luma.open('display')],
@@ -205,7 +231,9 @@ export default function Designer() {
             key={name}
             title={name}
             className={
-              (i === (builder ? 1 : 2) && !dialog) || (i === 5 && dialog === 'library') ? 'here' : ''
+              (i === (builder ? 1 : signals ? 3 : 2) && !dialog) || (i === 6 && dialog === 'library')
+                ? 'here'
+                : ''
             }
             onClick={action}
           >
@@ -224,9 +252,9 @@ export default function Designer() {
           <button title="Ẩn / hiện thanh bên" onClick={() => collapse(!collapsed)}>
             {collapsed ? <PanelLeftOpen /> : <PanelLeftClose />}
           </button>
-          <span>{builder ? 'Thiết bị' : 'Ánh sáng'}</span>
+          <span>{builder ? 'Thiết bị' : signals ? 'Hub ảo' : 'Ánh sáng'}</span>
           <ChevronRight />
-          {builder ? 'Tạo mẫu quạt' : 'Sơ đồ'}
+          {builder ? 'Tạo mẫu quạt' : signals ? 'Tín hiệu' : 'Sơ đồ'}
         </div>
         <div className="switch modes">
           {['Realistic View', 'LED View'].map((name, i) => (
@@ -261,6 +289,22 @@ export default function Designer() {
           add={(...args) => add(draft, ...args)}
           newTemplate={fresh}
         />
+      ) : signals ? (
+        <Signals
+          key={historyRevision}
+          scene={scene}
+          led={led}
+          ids={ids}
+          pick={pick}
+          commit={commit}
+          undo={undo}
+          redo={redo}
+          canBack={!!history.length}
+          canNext={!!future.length}
+          edit={edit}
+          notify={toast}
+          frame={device.frame}
+        />
       ) : (
         <Field
           scene={scene}
@@ -285,8 +329,10 @@ export default function Designer() {
         {!builder && (
           <>
             {scene.fans.length} quạt ·{' '}
-            {scene.fans.filter((f) => f.port >= 0).reduce((n, f) => n + count(model(scene, f)), 0)} / 280
-            LED ảo {off ? ' · ' + off + ' chưa gán' : ''}
+            {scene.fans
+              .filter((f) => f.port >= 0 && !f.source)
+              .reduce((n, f) => n + count(model(scene, f)), 0)}{' '}
+            / 280 LED ảo {off ? ' · ' + off + ' chưa gán' : ''}
           </>
         )}
       </footer>
@@ -307,7 +353,7 @@ export default function Designer() {
               <h2>
                 {
                   {
-                    settings: 'Cài đặt',
+                    settings: 'Cài đặt · Luma v' + version,
                     library: 'Thư viện mẫu',
                     add: 'Thêm quạt',
                     apply: 'Cập nhật mẫu liên kết',
@@ -354,6 +400,7 @@ export default function Designer() {
                     pick(s.fans.slice(0, 3).map((f) => f.id))
                     modal(null)
                     update(blank())
+                    wire(false)
                     show(false)
                   }}
                 >
@@ -379,6 +426,29 @@ export default function Designer() {
                   <Plus />
                   Tạo mẫu quạt mới
                 </button>
+                <input
+                  hidden
+                  type="file"
+                  ref={fileInput}
+                  accept=".json,application/json"
+                  aria-label="Tệp mẫu JSON"
+                  onChange={async (e) => {
+                    const file = e.currentTarget.files?.[0]
+                    e.currentTarget.value = ''
+                    if (!file) return
+                    try {
+                      if (file.size > maxFile) throw Error('Mẫu vượt quá 512 KB.')
+                      const t = readTemplate(await file.text())
+                      if (commit(upsert(scene, t))) toast('Đã nhập mẫu · ' + t.name)
+                    } catch (err) {
+                      toast((err as Error).message)
+                    }
+                  }}
+                />
+                <button className="wide" onClick={() => fileInput.current?.click()}>
+                  <Upload />
+                  Nhập mẫu JSON
+                </button>
                 {scene.templates.map((t) => (
                   <div key={t.id} className="line library">
                     <div>
@@ -387,6 +457,18 @@ export default function Designer() {
                         {count(t)} LED · {scene.fans.filter((f) => f.model === t.id).length} quạt
                       </small>
                     </div>
+                    <button
+                      title="Xuất mẫu JSON"
+                      onClick={() => {
+                        try {
+                          downloadTemplate(t)
+                        } catch (err) {
+                          toast((err as Error).message)
+                        }
+                      }}
+                    >
+                      <Download />
+                    </button>
                     <button title="Tạo bản sao" onClick={() => cloneTemplate(t)}>
                       <Copy />
                     </button>

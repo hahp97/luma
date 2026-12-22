@@ -19,7 +19,7 @@ export type Zone = {
   path?: Point[]
   link?: string
 }
-export type Template = { id: string; name: string; zones: Zone[] }
+export type Template = { id: string; name: string; zones: Zone[]; order?: string[] }
 export type Fan = Point & {
   id: string
   model: string
@@ -29,6 +29,8 @@ export type Fan = Point & {
   size: number
   port: number
   start: number
+  source?: string
+  mirrored?: boolean
   ink: Record<string, string>
 }
 export type Scene = {
@@ -113,7 +115,25 @@ function onPath(path: Point[], t: number) {
   }
   return path[path.length - 1]
 }
+// Stable keys keep calibration attached to the original strip when its shape changes.
+export function sequence(t: Template): string[] {
+  const remaining = new Set(
+    t.zones
+      .filter((z) => z.on && !z.link)
+      .flatMap((z) => Array.from({ length: z.n }, (_, i) => z.id + ':' + i)),
+  )
+  if (!t.order) return Array.from(remaining)
+  return [...t.order.filter((k) => remaining.delete(k)), ...remaining]
+}
+export function reorder(t: Template, from: number, to: number) {
+  const order = sequence(t)
+  if (!Number.isInteger(from) || !Number.isInteger(to) || !order[from] || !order[to] || from === to)
+    return t
+  order.splice(to, 0, order.splice(from, 1)[0])
+  return { ...t, order }
+}
 export function dots(t: Template) {
+  const positions = t.order ? new Map(sequence(t).map((k, i) => [k, i])) : null
   return addressMap(t).zones.flatMap((z) =>
     Array.from({ length: z.n }, (_, i) => {
       const r = (i + 0.5) / z.n,
@@ -126,11 +146,63 @@ export function dots(t: Template) {
             ? onPath(z.path, z.n === 1 ? 0.5 : i / (z.n - 1))
             : { x: 50 + radius * Math.sin(a), y: 50 - radius * Math.cos(a) }
       const local = z.reverse ? z.n - 1 - i : i
-      return { ...p, z, i, address: z.start + local, key: (z.link || z.id) + ':' + local }
+      const key = (z.link || z.id) + ':' + local
+      return { ...p, z, i, address: positions?.get(key) ?? z.start + local, key }
     }),
   )
 }
 export type Dot = ReturnType<typeof dots>[number]
+export type Wiring = 'series' | 'parallel' | 'mirror'
+export const primary = (s: Scene, f: Fan) => (f.source ? s.fans.find((o) => o.id === f.source)! : f)
+export const offset = (s: Scene, f: Fan, a: number) => (f.mirrored ? count(model(s, f)) - 1 - a : a)
+export const channel = (s: Scene, f: Fan, a: number) => f.start + offset(s, f, a)
+export function sourceDot(s: Scene, f: Fan, d: Dot) {
+  const owner = primary(s, f)
+  if (!f.source && !d.z.link) return { owner, dot: d }
+  const a = offset(s, f, d.address)
+  return { owner, dot: dots(model(s, owner)).find((o) => !o.z.link && o.address === a)! }
+}
+export function syncBranches(s: Scene): Scene {
+  const roots = new Map(s.fans.filter((f) => !f.source).map((f) => [f.id, f]))
+  return {
+    ...s,
+    fans: s.fans.map((f) => {
+      if (!f.source) return f
+      const root = roots.get(f.source)
+      if (!root || root.port < 0 || count(model(s, root)) !== count(model(s, f)))
+        return { ...f, port: -1, start: 0, source: undefined, mirrored: undefined }
+      return { ...f, port: root.port, start: root.start }
+    }),
+  }
+}
+export function route(s: Scene, ids: string[], mode: Wiring, port: number, start: number): Scene {
+  const list = ids.map((id) => s.fans.find((f) => f.id === id)!)
+  if (!list.length || list.some((f) => !f) || new Set(ids).size !== ids.length)
+    throw Error('Chọn quạt cần gán.')
+  if (s.fans.some((f) => f.source && ids.includes(f.source) && !ids.includes(f.id)))
+    throw Error('Chọn cả các nhánh dùng chung với quạt nguồn.')
+  if (
+    mode !== 'series' &&
+    (list.length < 2 || list.some((f) => count(model(s, f)) !== count(model(s, list[0]))))
+  )
+    throw Error('Chọn ít nhất hai quạt có cùng số địa chỉ.')
+  const rest = { ...s, fans: s.fans.filter((f) => !ids.includes(f.id)) }
+  const changes = new Map<string, Fan>()
+  for (const [i, f] of list.entries()) {
+    const follower = mode !== 'series' && i > 0
+    if (port !== -1 && !free(rest, f, port, start))
+      throw Error('Dải địa chỉ bị trùng hoặc vượt sức chứa cổng.')
+    changes.set(f.id, {
+      ...f,
+      port,
+      start: port === -1 ? 0 : start,
+      source: follower ? list[0].id : undefined,
+      mirrored: follower && mode === 'mirror',
+    })
+    if (mode === 'series') start += count(model(s, f))
+  }
+  return syncBranches({ ...s, fans: s.fans.map((f) => changes.get(f.id) ?? f) })
+}
 export function free(s: Scene, f: Fan, port: number, start: number) {
   const n = count(model(s, f))
   if (
@@ -143,7 +215,11 @@ export function free(s: Scene, f: Fan, port: number, start: number) {
     return false
   return s.fans.every(
     (o) =>
-      o.id === f.id || o.port !== port || start + n <= o.start || o.start + count(model(s, o)) <= start,
+      o.id === f.id ||
+      !!o.source ||
+      o.port !== port ||
+      start + n <= o.start ||
+      o.start + count(model(s, o)) <= start,
   )
 }
 export function allocate(s: Scene, f: Fan, preferred = -1): Fan {
@@ -162,11 +238,11 @@ export function upsert(s: Scene, t: Template) {
   }
   // Never silently move existing addresses when editing a linked template.
   next.fans = s.fans.map((f) =>
-    f.model === t.id && f.port >= 0 && !free(next, f, f.port, f.start)
+    !f.source && f.model === t.id && f.port >= 0 && !free(next, f, f.port, f.start)
       ? { ...f, port: -1, start: 0 }
       : f,
   )
-  return next
+  return syncBranches(next)
 }
 export function append(s: Scene, items: Fan[]) {
   const out = { ...s, fans: [...s.fans] }
@@ -218,6 +294,8 @@ export function copies(items: Fan[], dx: number, dy: number) {
     return {
       ...f,
       id: uid(),
+      source: undefined,
+      mirrored: undefined,
       group: groups.get(f.group) || '',
       x: f.x + dx,
       y: f.y + dy,
@@ -256,11 +334,10 @@ export function sample(s: Scene, f: Fan, d: Dot, phase: number) {
 export function project(s: Scene, phase: number) {
   const frame = ports.map((n) => Array(n).fill(0) as number[])
   for (const f of s.fans) {
-    if (f.port < 0) continue
-    const seen = new Set<number>()
+    if (f.port < 0 || f.source) continue
+
     for (const d of dots(model(s, f))) {
-      if (seen.has(d.address)) continue
-      seen.add(d.address)
+      if (d.z.link) continue
       frame[f.port][f.start + d.address] = parseInt(sample(s, f, d, phase).slice(1), 16)
     }
   }

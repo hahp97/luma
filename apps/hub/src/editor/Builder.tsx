@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useRef, useMemo } from 'react'
 import {
   Circle,
   CircleDot,
@@ -25,6 +25,9 @@ import {
 import {
   addressMap,
   cleanLinks,
+  reorder,
+  dots,
+  sequence,
   count,
   kinds,
   sides,
@@ -36,6 +39,8 @@ import {
   type Template,
   type Point,
 } from './model'
+import { steps } from './probe'
+import { GripVertical, SlidersHorizontal, RotateCcw, ArrowLeft } from 'lucide-react'
 import { Face } from './Face'
 const features = ['hub', 'under', 'outer', 'mirror', 'rail'] as const
 const icons = [Circle, CircleDot, Orbit, Layers, SquareDashed]
@@ -57,9 +62,20 @@ export function Builder({ t, led, setT, add, newTemplate }: Props) {
   const [scan, scanTo] = useState(-1),
     [running, run] = useState(false)
   const { zones, total } = addressMap(t)
-  const active = zones.find((z) => scan >= z.start && scan < z.start + z.n)
-  const update = (arr: Zone[]) => {
-    setT(cleanLinks({ ...t, zones: arr }))
+  const [calibrate, setup] = useState(false),
+    [group, groupBy] = useState(false),
+    [over, hover] = useState(-1)
+  const list = useMemo(() => steps(t, group), [t, group])
+  const activeRow = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (calibrate) activeRow.current?.scrollIntoView({ block: 'nearest' })
+  }, [calibrate, scan, group])
+  const current = list[scan]
+  const lit = new Set(current?.addresses)
+  const active = dots(t).find((d) => !d.z.link && lit.has(d.address))?.z
+  const update = (arr: Zone[], reset = false) => {
+    const next = cleanLinks({ ...t, zones: arr })
+    setT({ ...next, order: t.order && !reset ? sequence(next) : undefined })
     scanTo(-1)
     run(false)
   }
@@ -74,13 +90,32 @@ export function Builder({ t, led, setT, add, newTemplate }: Props) {
     if (!arr[j]) return
     arr.splice(i, 1)
     arr.splice(j, 0, z)
-    update(arr)
+    update(arr, true)
   }
   useEffect(() => {
     if (!running) return
-    const id = setInterval(() => scanTo((i) => (i + 1) % total), 550)
+    const id = setInterval(() => scanTo((i) => (i + 1) % list.length), 900)
     return () => clearInterval(id)
-  }, [running, total])
+  }, [running, list.length])
+  function select(i: number) {
+    run(false)
+    scanTo(i)
+  }
+  function mode(v: boolean) {
+    groupBy(v)
+    select(0)
+  }
+  function drag(from: number, to: number) {
+    if (from === to || from < 0 || to < 0 || from >= list.length || to >= list.length) return
+    if (group) {
+      const rows = list.slice()
+      rows.splice(to, 0, rows.splice(from, 1)[0])
+      const keys = sequence(t)
+      setT({ ...t, order: rows.flatMap((r) => r.addresses.map((i) => keys[i])) })
+    } else setT(reorder(t, from, to))
+    hover(-1)
+    select(to)
+  }
   function toggle(kind: Kind, value: boolean) {
     update(t.zones.map((z) => (z.kind === kind ? { ...z, on: value } : z)))
   }
@@ -106,7 +141,13 @@ export function Builder({ t, led, setT, add, newTemplate }: Props) {
       <div key={z.id} className="z-edit">
         <div className="line">
           <b>{label(z)}</b>
-          <small>{info ? 'LED ' + (info.start + 1) + '–' + (info.start + info.n) : 'Đang tắt'}</small>
+          <small>
+            {info
+              ? t.order
+                ? info.n + ' LED · đã sắp xếp'
+                : 'LED ' + (info.start + 1) + '–' + (info.start + info.n)
+              : 'Đang tắt'}
+          </small>
         </div>
         <div className="line">
           <button
@@ -214,7 +255,7 @@ export function Builder({ t, led, setT, add, newTemplate }: Props) {
               active={active?.id}
               color={(d) =>
                 scan >= 0
-                  ? d.address === scan
+                  ? lit.has(d.address)
                     ? '#75fff3'
                     : '#29293d'
                   : d.z.kind === 'hub'
@@ -229,10 +270,8 @@ export function Builder({ t, led, setT, add, newTemplate }: Props) {
               }
               onDot={(d) => {
                 expand(d.z.kind === 'custom' ? d.z.id : d.z.kind)
-                if (scan >= 0) {
-                  run(false)
-                  scanTo(d.address)
-                }
+                if (calibrate || scan >= 0)
+                  select(list.findIndex((v) => v.addresses.includes(d.address)))
               }}
             />
             {path && (
@@ -263,13 +302,13 @@ export function Builder({ t, led, setT, add, newTemplate }: Props) {
             {path
               ? 'Bấm để đặt các điểm trên dải'
               : active
-                ? 'LED ' +
+                ? (group ? 'Vùng ' : 'LED ') +
                   (scan + 1) +
+                  ' / ' +
+                  list.length +
                   ' · ' +
-                  zones
-                    .filter((z) => scan >= z.start && scan < z.start + z.n)
-                    .map(label)
-                    .join(' + ')
+                  current.name +
+                  (dots(t).some((d) => d.z.link && lit.has(d.address)) ? ' · Chung địa chỉ' : '')
                 : total + ' địa chỉ LED'}
           </div>
           <div className="floatbar">
@@ -310,113 +349,236 @@ export function Builder({ t, led, setT, add, newTemplate }: Props) {
         </div>
       </section>
       <div className="inspector">
-        <div className="scroll">
-          <div className="line">
-            <h2>Vùng LED</h2>
-            <button title="Mẫu quạt mới" onClick={newTemplate}>
-              <Plus />
-            </button>
-          </div>
-          <div className="blocks">
-            {features.map((kind, i) => {
-              const Icon = icons[i],
-                rows = t.zones.filter((z) => z.kind === kind),
-                on = rows.some((z) => z.on),
-                open = opened === kind
-              return (
-                <div key={kind}>
-                  <div className="line opt">
-                    <label>
-                      <input type="checkbox" checked={on} onChange={() => toggle(kind, !on)} />
-                      <Icon />
-                      {kinds[kind]}
-                    </label>
+        <div className={calibrate ? 'scroll map-edit' : 'scroll'}>
+          {calibrate ? (
+            <div className="calibration">
+              <div className="line">
+                <h2>Hiệu chỉnh</h2>
+                <button
+                  title="Về vùng LED"
+                  onClick={() => {
+                    setup(false)
+                    groupBy(false)
+                    select(-1)
+                  }}
+                >
+                  <ArrowLeft /> Vùng LED
+                </button>
+              </div>
+              <div className="switch pair">
+                {['Từng LED', 'Theo vùng'].map((n, i) => (
+                  <button key={n} className={group === !!i ? 'chosen' : ''} onClick={() => mode(!!i)}>
+                    {n}
+                  </button>
+                ))}
+              </div>
+              <div className="line scan">
+                <button
+                  title="Bước trước"
+                  onClick={() => select((scan + list.length - 1) % list.length)}
+                >
+                  −
+                </button>
+                <button className="lit" onClick={() => run(!running)}>
+                  {running ? 'Tạm dừng' : 'Chạy tiếp'}
+                </button>
+                <button title="Bước sau" onClick={() => select((scan + 1) % list.length)}>
+                  +
+                </button>
+              </div>
+              <p className="hint">
+                Kéo thả để đổi thứ tự. Chọn một điểm trên quạt để tìm địa chỉ. Các vùng chung nguồn sáng
+                cùng nhau.
+              </p>
+              <div className="line">
+                <b>
+                  {group ? 'Vùng' : 'LED'} {scan + 1} / {list.length}
+                </b>
+                <button
+                  title="Khôi phục thứ tự mặc định"
+                  disabled={!t.order}
+                  onClick={() => {
+                    setT({ ...t, order: undefined })
+                    select(0)
+                  }}
+                >
+                  <RotateCcw /> Mặc định
+                </button>
+              </div>
+              <div className="mapping-list">
+                {list.map((row, i) => (
+                  <div
+                    key={i}
+                    ref={i === scan ? activeRow : null}
+                    draggable
+                    className={
+                      'mapping-row ' + (scan === i ? 'current ' : '') + (over === i ? 'target' : '')
+                    }
+                    onDragStart={(e) => {
+                      run(false)
+                      e.dataTransfer.setData('application/x-luma-led', String(i))
+                    }}
+                    onDragOver={(e) => {
+                      e.preventDefault()
+                      hover(i)
+                    }}
+                    onDragEnd={() => hover(-1)}
+                    onDrop={(e) => {
+                      e.preventDefault()
+                      const src = e.dataTransfer.getData('application/x-luma-led')
+                      if (/^\d+$/.test(src)) drag(+src, i)
+                    }}
+                  >
+                    <button onClick={() => select(i)} title={row.name}>
+                      <GripVertical />
+                      <b>{i + 1}</b>
+                      <span>{row.name}</span>
+                    </button>
+                    <button title="Dịch lên" disabled={!i} onClick={() => drag(i, i - 1)}>
+                      <ArrowUp />
+                    </button>
                     <button
-                      title={'Thiết lập ' + kinds[kind]}
-                      className="sub"
-                      onClick={() => expand(open ? '' : kind)}
+                      title="Dịch xuống"
+                      disabled={i === list.length - 1}
+                      onClick={() => drag(i, i + 1)}
                     >
-                      {open ? <ChevronUp /> : <ChevronDown />}
+                      <ArrowDown />
                     </button>
                   </div>
-                  {on && rows.length > 1 && (
-                    <div className="edges">
-                      {rows.map((z) => (
-                        <label key={z.id}>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <>
+              <div className="line">
+                <h2>Vùng LED</h2>
+                <button title="Mẫu quạt mới" onClick={newTemplate}>
+                  <Plus />
+                </button>
+              </div>
+              <button
+                className="wide lit"
+                disabled={!!path || !total}
+                onClick={() => {
+                  view(0)
+                  setup(true)
+                  mode(false)
+                }}
+              >
+                <SlidersHorizontal />
+                Hiệu chỉnh thứ tự
+              </button>
+              {t.order && (
+                <small className="order-info">
+                  Đã sắp xếp riêng. Nút lên/xuống của vùng sẽ đặt lại thứ tự.
+                </small>
+              )}
+              <div className="blocks">
+                {features.map((kind, i) => {
+                  const Icon = icons[i],
+                    rows = t.zones.filter((z) => z.kind === kind),
+                    on = rows.some((z) => z.on),
+                    open = opened === kind
+                  return (
+                    <div key={kind}>
+                      <div className="line opt">
+                        <label>
+                          <input type="checkbox" checked={on} onChange={() => toggle(kind, !on)} />
+                          <Icon />
+                          {kinds[kind]}
+                        </label>
+                        <button
+                          title={'Thiết lập ' + kinds[kind]}
+                          className="sub"
+                          onClick={() => expand(open ? '' : kind)}
+                        >
+                          {open ? <ChevronUp /> : <ChevronDown />}
+                        </button>
+                      </div>
+                      {on && rows.length > 1 && (
+                        <div className="edges">
+                          {rows.map((z) => (
+                            <label key={z.id}>
+                              <input
+                                type="checkbox"
+                                checked={z.on}
+                                onChange={() => patch(z, { on: !z.on })}
+                              />
+                              {sides[z.side]}
+                            </label>
+                          ))}
+                        </div>
+                      )}
+                      {open && rows.map(editZone)}
+                    </div>
+                  )
+                })}
+                {t.zones
+                  .filter((z) => z.kind === 'custom')
+                  .map((z, i) => (
+                    <div key={z.id}>
+                      <div className="line opt">
+                        <label>
                           <input
                             type="checkbox"
                             checked={z.on}
                             onChange={() => patch(z, { on: !z.on })}
                           />
-                          {sides[z.side]}
+                          Dải tự vẽ {i + 1}
                         </label>
-                      ))}
+                        <button title="Sửa" onClick={() => expand(opened === z.id ? '' : z.id)}>
+                          <ChevronDown />
+                        </button>
+                        <button title="Xóa dải" onClick={() => update(t.zones.filter((a) => a !== z))}>
+                          <Trash2 />
+                        </button>
+                      </div>
+                      {opened === z.id && editZone(z)}
                     </div>
-                  )}
-                  {open && rows.map(editZone)}
-                </div>
-              )
-            })}
-            {t.zones
-              .filter((z) => z.kind === 'custom')
-              .map((z, i) => (
-                <div key={z.id}>
-                  <div className="line opt">
-                    <label>
-                      <input type="checkbox" checked={z.on} onChange={() => patch(z, { on: !z.on })} />
-                      Dải tự vẽ {i + 1}
-                    </label>
-                    <button title="Sửa" onClick={() => expand(opened === z.id ? '' : z.id)}>
-                      <ChevronDown />
-                    </button>
-                    <button title="Xóa dải" onClick={() => update(t.zones.filter((a) => a !== z))}>
-                      <Trash2 />
-                    </button>
-                  </div>
-                  {opened === z.id && editZone(z)}
-                </div>
-              ))}
-          </div>
-          {opened && (
-            <small className="order-info">Thứ tự • {zones.map((z) => label(z)).join(' → ')}</small>
-          )}
-          <button className="wide dashed" disabled={!!path} onClick={startDraw}>
-            <Plus />
-            Vẽ dải tùy chỉnh
-          </button>
-          <hr />
-          <button
-            disabled={!!path || !total}
-            className={'wide ' + (scan >= 0 ? 'lit' : '')}
-            onClick={() => {
-              scanTo(scan < 0 ? 0 : -1)
-              run(scan < 0)
-              view(0)
-            }}
-          >
-            <Activity />
-            {scan < 0 ? 'Dò thứ tự LED' : 'Kết thúc dò'}
-          </button>
-          {scan >= 0 && (
-            <div className="line scan">
+                  ))}
+              </div>
+              {opened && (
+                <small className="order-info">Thứ tự • {zones.map((z) => label(z)).join(' → ')}</small>
+              )}
+              <button className="wide dashed" disabled={!!path} onClick={startDraw}>
+                <Plus />
+                Vẽ dải tùy chỉnh
+              </button>
+              <hr />
               <button
+                disabled={!!path || !total}
+                className={'wide ' + (scan >= 0 ? 'lit' : '')}
                 onClick={() => {
-                  run(false)
-                  scanTo((scan + total - 1) % total)
+                  scanTo(scan < 0 ? 0 : -1)
+                  run(scan < 0)
+                  view(0)
                 }}
               >
-                −
+                <Activity />
+                {scan < 0 ? 'Dò thứ tự LED' : 'Kết thúc dò'}
               </button>
-              <button onClick={() => run(!running)}>{running ? 'Tạm dừng' : 'Chạy tiếp'}</button>
-              <button
-                onClick={() => {
-                  run(false)
-                  scanTo((scan + 1) % total)
-                }}
-              >
-                +
-              </button>
-            </div>
+              {scan >= 0 && (
+                <div className="line scan">
+                  <button
+                    onClick={() => {
+                      run(false)
+                      scanTo((scan + total - 1) % total)
+                    }}
+                  >
+                    −
+                  </button>
+                  <button onClick={() => run(!running)}>{running ? 'Tạm dừng' : 'Chạy tiếp'}</button>
+                  <button
+                    onClick={() => {
+                      run(false)
+                      scanTo((scan + 1) % total)
+                    }}
+                  >
+                    +
+                  </button>
+                </div>
+              )}
+            </>
           )}
         </div>
         <div className="bottom">

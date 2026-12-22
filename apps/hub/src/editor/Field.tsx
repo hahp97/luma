@@ -45,6 +45,10 @@ import {
   uid,
   sample,
   project,
+  channel,
+  sourceDot,
+  primary,
+  syncBranches,
   type Dot,
   type Fan,
   type Scene,
@@ -207,8 +211,10 @@ export function Field({
     setZoom(after)
     movePan({ x: p.x - ((p.x - pan.x) * zoom) / after, y: p.y - ((p.y - pan.y) * zoom) / after })
   }
+  const preview =
+    fans.some((f) => f.source) && scene.effect !== 'rgb' ? project({ ...scene, fans }, phase) : null
   function modify(fn: (f: Fan) => Fan) {
-    commit({ ...scene, fans: scene.fans.map((f) => (ids.includes(f.id) ? fn(f) : f)) })
+    commit(syncBranches({ ...scene, fans: scene.fans.map((f) => (ids.includes(f.id) ? fn(f) : f)) }))
   }
   function duplicate(items = chosen) {
     if (!items.length) return
@@ -237,7 +243,7 @@ export function Field({
   }
   function remove() {
     if (chosen.length) {
-      commit({ ...scene, fans: scene.fans.filter((f) => !ids.includes(f.id)) })
+      commit(syncBranches({ ...scene, fans: scene.fans.filter((f) => !ids.includes(f.id)) }))
       pick([])
     }
   }
@@ -354,7 +360,7 @@ export function Field({
     setTemp(null)
   }
   function assign(port: number, start?: number) {
-    const f = first
+    const f = { ...first, source: undefined, mirrored: undefined }
     const change =
       port < 0
         ? { ...f, port: -1, start: 0 }
@@ -368,10 +374,13 @@ export function Field({
     modify(() => change)
   }
   function brush(f: Fan, d: Dot) {
-    pick([f.id])
+    const { owner, dot } = sourceDot(scene, f, d)
+    pick([owner.id])
     commit({
       ...scene,
-      fans: scene.fans.map((a) => (a.id === f.id ? { ...a, ink: { ...a.ink, [d.key]: paint } } : a)),
+      fans: scene.fans.map((a) =>
+        a.id === owner.id ? { ...a, ink: { ...a.ink, [dot.key]: paint } } : a,
+      ),
     })
   }
   useEffect(() => {
@@ -532,12 +541,20 @@ export function Field({
                   led={led}
                   small={scale < 1.3}
                   onDot={tool === 'paint' && !hand ? (d) => brush(f, d) : undefined}
-                  color={(d) =>
-                    scene.effect === 'rgb'
-                      ? (f.ink[d.key] ??
-                        (f.port < 0 ? '#404558' : hex(device.frame[f.port][f.start + d.address])))
+                  color={(d) => {
+                    if (scene.effect === 'rgb') {
+                      const { owner, dot } = sourceDot(scene, f, d)
+                      return (
+                        owner.ink[dot.key] ??
+                        (f.port < 0
+                          ? '#404558'
+                          : hex(device.frame[f.port][channel(scene, f, d.address)]))
+                      )
+                    }
+                    return f.source && preview
+                      ? hex(preview[f.port][channel(scene, f, d.address)])
                       : sample(scene, f, d, phase)
-                  }
+                  }}
                 />
                 {f.port === -1 && <em title="Chưa gán cổng">!</em>}
               </div>
@@ -702,6 +719,12 @@ export function Field({
                       </label>
                     )}
                   </div>
+                  {first.source && (
+                    <p>
+                      {first.mirrored ? 'Mirror' : 'Song song'} · Theo quạt{' '}
+                      {pad(scene.fans.indexOf(primary(scene, first)) + 1)}. Đổi cổng để tách nhánh.
+                    </p>
+                  )}
                   <button className="wide" onClick={() => edit(first.model)}>
                     <PenLine />
                     Sửa mẫu · {count(model(scene, first))} LED
