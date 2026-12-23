@@ -456,6 +456,46 @@ export function Builder({ t, led, setT, add, newTemplate }: Props) {
                   <Plus />
                 </button>
               </div>
+              <div className="fan-spec">
+                <label>
+                  Cánh
+                  <select
+                    disabled={t.frame === 'photo'}
+                    aria-label="Số cánh"
+                    value={t.blades ?? 9}
+                    onChange={(e) => setT({ ...t, blades: +e.target.value })}
+                  >
+                    {Array.from({ length: 9 }, (_, i) => (
+                      <option key={i}>{i + 5}</option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Khung
+                  <select
+                    aria-label="Kiểu khung"
+                    value={t.frame ?? 'square'}
+                    onChange={(e) => setT({ ...t, frame: e.target.value as Template['frame'] })}
+                  >
+                    <option value="square">Vuông</option>
+                    <option value="round">Tròn</option>
+                    <option value="photo">Ảnh</option>
+                  </select>
+                </label>
+                <label>
+                  Trục
+                  <select
+                    disabled={t.frame === 'photo'}
+                    aria-label="Cỡ trục"
+                    value={t.core ?? 12}
+                    onChange={(e) => setT({ ...t, core: +e.target.value })}
+                  >
+                    {[8, 9, 10, 11, 12, 13, 14].map((n) => (
+                      <option key={n}>{n}</option>
+                    ))}
+                  </select>
+                </label>
+              </div>
               <button
                 className="wide lit"
                 disabled={!!path || !total}

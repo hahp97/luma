@@ -132,7 +132,15 @@ export async function checkEditor(w: BrowserWindow, dir: string) {
   await assertJS('window.luma.read().then(s=>s.frame[3].some(v=>v!==0))')
   await click('Thiết bị')
   await click('Realistic View')
+  await assertJS("document.querySelectorAll('.fan-preview .fan-shell path').length===10")
+  await run(
+    `(()=>{const s=document.querySelector('[aria-label="Kiểu khung"]');s.value='photo';s.dispatchEvent(new Event('change',{bubbles:true}))})()`,
+  )
   await assertJS("!!document.querySelector('.fan-preview .housing')")
+  await run(
+    `(()=>{const s=document.querySelector('[aria-label="Kiểu khung"]');s.value='square';s.dispatchEvent(new Event('change',{bubbles:true}))})()`,
+  )
+  await assertJS("!!document.querySelector('.fan-preview .fan-shell')")
   await capture(w, dir, 'builder')
   await click('Mặt bên')
   await capture(w, dir, 'side')

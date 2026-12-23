@@ -49,6 +49,7 @@ impl Color {
     }
 }
 
+#[derive(Clone, Copy)]
 struct Layer<'a> {
     effect: u32,
     a: Color,
@@ -291,6 +292,14 @@ pub fn render_scene(
     event: u32,
     progress: f64,
 ) -> Result<Vec<u32>, String> {
+    render_timed(points, layers, seconds, event, progress, &[])
+}
+
+/// Optional layer-major controls per point: integrated phase, two colors and opacity.
+pub fn render_timed(
+    points: &[f64], layers: &[f64], seconds: f64, event: u32,
+    progress: f64, controls: &[f64],
+) -> Result<Vec<u32>, String> {
     let count = points.len() / POINT_STRIDE;
     let layer_stride = LAYER_HEADER + count;
     if count > MAX_POINTS
@@ -302,6 +311,12 @@ pub fn render_scene(
         || !range(progress, 0.0, 1.0)
     {
         return Err("invalid scene dimensions or time".into());
+    }
+
+    if !controls.is_empty() && (controls.len() != count * (layers.len() / layer_stride) * 4
+        || controls.chunks_exact(4).any(|v| !range(v[0], 0.0, 1000.0)
+            || !integer(v[1], RGB24) || !integer(v[2], RGB24) || !range(v[3], 0.0, 1.0))) {
+        return Err("invalid timeline controls".into());
     }
 
     let points: Vec<Point> = points
@@ -320,7 +335,20 @@ pub fn render_scene(
             let color = point.ink.unwrap_or_else(|| {
                 layers
                     .iter()
-                    .filter(|layer| layer.mask[index] == 1.0 && layer.opacity > 0.0)
+                    .enumerate()
+                    .filter(|(_, layer)| layer.mask[index] == 1.0)
+                    .map(|(i, layer)| {
+                        let mut current = *layer;
+                        if !controls.is_empty() {
+                            let offset = (i * count + index) * 4;
+                            current.time = controls[offset];
+                            current.a = Color::from_rgb(controls[offset + 1] as u32);
+                            current.b = Color::from_rgb(controls[offset + 2] as u32);
+                            current.opacity = controls[offset + 3];
+                        }
+                        current
+                    })
+                    .filter(|layer| layer.opacity > 0.0)
                     .fold(Color::default(), |color, layer| {
                         color.blend(layer.sample(point), layer.opacity, layer.blend)
                     })

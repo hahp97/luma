@@ -14,7 +14,8 @@ const effects: Record<Playback['event'], number> = {
   wake: 4,
   off: 5,
 }
-type EffectInput = { points: number[]; layers: number[] }
+import type { Program } from '../../../packages/device-sdk/src/timeline'
+type EffectInput = { program?: Program; points: number[]; layers: number[] }
 type Flight = { generation: number; playback: Playback }
 
 export class Player {
@@ -50,9 +51,9 @@ export class Player {
     private readonly workerPath = path.join(__dirname, 'effectWorker.cjs'),
   ) {}
 
-  configure(points: number[], layers: number[], duration: number): void {
+  configure(points: number[], layers: number[], duration: number, program?: Program): void {
     this.advanceClock(performance.now())
-    this.input = { points, layers }
+    this.input = { points, layers, program }
     this.duration = duration
     this.elapsed = Math.min(this.elapsed, duration * 1000)
     this.invalidate()
@@ -101,6 +102,12 @@ export class Player {
     this.invalidate(now)
   }
 
+  private get eventLength() {
+    const program = this.input?.program
+    return program?.rows.some((r) => r.l.track?.event === effects[this.event])
+      ? program.duration * 1000
+      : powerDuration
+  }
   state(): Playback {
     const count = this.frameTimes.length
     const period = (this.frameTimes.at(-1) ?? 0) - (this.frameTimes[0] ?? 0)
@@ -108,10 +115,10 @@ export class Player {
       this.event === 'off'
         ? 1
         : this.event === 'sleep'
-          ? (this.powerElapsed % powerDuration) / powerDuration
+          ? (this.powerElapsed % this.eventLength) / this.eventLength
           : this.event === 'normal'
             ? 0
-            : Math.min(this.powerElapsed / powerDuration, 1)
+            : Math.min(this.powerElapsed / this.eventLength, 1)
     return {
       active: this.active,
       playing: this.playing,
@@ -141,7 +148,7 @@ export class Player {
     if (this.event === 'normal') return
 
     this.powerElapsed += elapsed
-    if (this.powerElapsed < powerDuration || this.event === 'sleep') return
+    if (this.powerElapsed < this.eventLength || this.event === 'sleep') return
 
     if (this.event === 'shutdown') {
       this.setEvent('off')

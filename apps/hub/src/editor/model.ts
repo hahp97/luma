@@ -19,7 +19,15 @@ export type Zone = {
   path?: Point[]
   link?: string
 }
-export type Template = { id: string; name: string; zones: Zone[]; order?: string[] }
+export type Template = {
+  blades?: number
+  frame?: 'square' | 'round' | 'photo'
+  core?: number
+  id: string
+  name: string
+  zones: Zone[]
+  order?: string[]
+}
 export type Fan = Point & {
   id: string
   model: string

@@ -320,8 +320,8 @@ export default function Designer({ standalone = false }: { standalone?: boolean 
         <div className="line">
           <span className="badge">
             <Box />
-            {device.manager?.mode === 'exclusive'
-              ? 'LED ảo · ' + device.manager.rate + ' FPS'
+            {device.manager?.mode === 'exclusive' || device.second?.mode === 'exclusive'
+              ? 'LED ảo · ' + device.sourceRate + ' FPS'
               : 'Mô phỏng'}
           </span>
           <button onClick={() => save()}>

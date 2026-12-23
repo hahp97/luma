@@ -1,7 +1,10 @@
 import { parentPort, workerData } from 'node:worker_threads'
 
+import { controls, type Program } from '../../../packages/device-sdk/src/timeline'
+let program: Program
+const { renderTimed } = require(workerData.nativePath)
 export type RenderRequest =
-  | { kind: 'configure'; points: number[]; layers: number[] }
+  | { kind: 'configure'; program?: Program; points: number[]; layers: number[] }
   | { kind: 'render'; seconds: number; event: number; progress: number }
 
 export type RenderReply = { rgb: number[] } | { error: string }
@@ -23,13 +26,25 @@ let points: number[] = []
 let layers: number[] = []
 port.on('message', (request: RenderRequest) => {
   if (request.kind === 'configure') {
+    program = request.program
     points = request.points
     layers = request.layers
     return
   }
   try {
     const { seconds, event, progress } = request
-    const reply: RenderReply = { rgb: renderScene(points, layers, seconds, event, progress) }
+    const reply: RenderReply = {
+      rgb: program
+        ? renderTimed(
+            points,
+            layers,
+            seconds,
+            event !== 5 && program.rows.some((r) => r.l.track?.event === event) ? 0 : event,
+            progress,
+            controls(program, seconds, event, progress),
+          )
+        : renderScene(points, layers, seconds, event, progress),
+    }
     port.postMessage(reply)
   } catch (error) {
     const reply: RenderReply = { error: error instanceof Error ? error.message : String(error) }

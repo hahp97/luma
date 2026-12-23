@@ -26,7 +26,9 @@ export const effectNames = {
 }
 export type Effect = keyof typeof effectNames
 export const effectIds = Object.keys(effectNames) as Effect[]
+import { parseTrack, type Track } from './timeline'
 export type Layer = {
+  track?: Track
   id: string
   name: string
   effect: Effect
@@ -383,9 +385,12 @@ export function parseConfig(input: unknown): StudioConfig {
     )
     valid(
       typeof l.target === 'string' &&
-        /^(all|(fan|group|zone):[a-zA-Z0-9_-]{1,80}|led:[a-zA-Z0-9_-]{1,80}:\d{1,4})$/.test(l.target),
+        /^(all|(fan|group|zone):[a-zA-Z0-9_-]{1,80}|part:[a-zA-Z0-9_-]{1,80}:[a-zA-Z0-9_-]{1,48}|led:[a-zA-Z0-9_-]{1,80}:\d{1,4})$/.test(
+          l.target,
+        ),
     )
     return {
+      ...(l.track === undefined ? {} : { track: parseTrack(l.track) }),
       id: l.id,
       name: title(l.name),
       effect: l.effect,

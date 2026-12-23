@@ -45,6 +45,7 @@ import {
   type StudioConfig,
 } from '../../../packages/device-sdk/src/studio'
 import { Collection } from './Collection'
+import { Timeline } from './Timeline'
 import './studio.css'
 
 type Props = {
@@ -105,6 +106,7 @@ function layerSwatch(layer: Layer): CSSProperties {
 function targetOptions(scene: Scene) {
   const fans: TargetOption[] = []
   const groups = new Map<string, number>()
+  const parts = new Map<string, string>()
   const zones = new Map<string, string>()
   const leds: Record<string, TargetOption[]> = {}
   const owners = new Map<string, Set<string>>()
@@ -131,6 +133,7 @@ function targetOptions(scene: Scene) {
       const zoneSet = zoneChannels.get(dot.z.id) ?? new Set<string>()
       zoneSet.add(address)
       zoneChannels.set(dot.z.id, zoneSet)
+      parts.set('part:' + fan.id + ':' + dot.z.id, 'Quạt ' + (i + 1) + ' · ' + label(dot.z))
       zones.set(dot.z.id, label(dot.z))
     }
   })
@@ -141,15 +144,17 @@ function targetOptions(scene: Scene) {
   }))
   const zoneItems = [...zones].map(([id, name]) => ({ value: 'zone:' + id, label: name }))
   const ledItems = Object.values(leds).flat()
+  const partItems = [...parts].map(([value, label]) => ({ value, label }))
   const all = new Set([
     'all',
-    ...[...fans, ...groupItems, ...zoneItems, ...ledItems].map((x) => x.value),
+    ...[...fans, ...groupItems, ...zoneItems, ...partItems, ...ledItems].map((x) => x.value),
   ])
   function shared(target: string) {
     const [type, id, index] = target.split(':')
     if (type === 'all') return false
     const hasShared = (addresses: Set<string> | undefined) =>
       !!addresses && Array.from(addresses).some((a) => (owners.get(a)?.size ?? 0) > 1)
+    if (type === 'part') return hasShared(zoneChannels.get(index))
     if (type === 'fan') return hasShared(fanChannels.get(id))
     if (type === 'zone') return hasShared(zoneChannels.get(id))
     if (type === 'group')
@@ -157,7 +162,7 @@ function targetOptions(scene: Scene) {
     const fan = scene.fans.find((f) => f.id === id)
     return !!fan && (owners.get(fan.port + ':' + channel(scene, fan, Number(index)))?.size ?? 0) > 1
   }
-  return { fans, groupItems, zoneItems, ledItems, all, shared }
+  return { fans, groupItems, partItems, zoneItems, ledItems, all, shared }
 }
 function RangeField({
   title,
@@ -215,6 +220,7 @@ export default function Studio({ scene, led, device, notify }: Props) {
   const [zoom, setZoom] = useState(1)
   const [measure, setMeasure] = useState({ w: 750, h: 480 })
   const [pickLed, setPickLed] = useState(false)
+  const [tracks, setTracks] = useState(false)
   const [collection, showCollection] = useState(false)
   const [library, openLibrary] = useState(false)
   const [saved, setSaved] = useState(readSaved)
@@ -352,13 +358,13 @@ export default function Studio({ scene, led, device, notify }: Props) {
     e.currentTarget.value = ''
     if (!chosen) return
     try {
-      if (chosen.size > 2_304_000) throw Error()
+      if (chosen.size > 12_288_000) throw Error()
       const data = JSON.parse(await chosen.text())
       if (data?.format === 'luma.collection') {
         review(parsePack(data))
         return
       }
-      if (chosen.size > 96000 || data?.format !== 'luma.studio' || data.version !== 1) throw Error()
+      if (chosen.size > 512000 || data?.format !== 'luma.studio' || data.version !== 1) throw Error()
       askImport(parseConfig(data.config))
     } catch {
       notify('Tệp cảnh Luma không hợp lệ.')
@@ -432,53 +438,64 @@ export default function Studio({ scene, led, device, notify }: Props) {
             </button>
           </div>
         </div>
-        <div className="st-presets">
-          <div className="st-preset-header">
-            <span>
-              <Zap /> Preset
-            </span>
-            <label className="st-preset-menu">
-              <select
-                aria-label="Preset"
-                value={presets.findIndex((p) => p.name === config.name)}
-                onChange={(e) => {
-                  const next = presets[Number(e.target.value)]
-                  if (next) load(next)
-                }}
-              >
-                <option value={-1}>Chọn preset</option>
-                {presets.map((p, i) => (
-                  <option key={p.name} value={i}>
-                    {p.name}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown />
-            </label>
-          </div>
-          <div className="st-preset-list">
-            {presets.map((preset, i) => {
-              const swatch = preset.layers.at(-1)!
-              return (
-                <button
-                  key={preset.name}
-                  className={
-                    'st-preset-card st-pattern-' +
-                    (i % 4) +
-                    (config.name === preset.name ? ' selected' : '')
-                  }
-                  style={layerSwatch(swatch)}
-                  onClick={() => load(preset)}
-                  aria-pressed={config.name === preset.name}
+        {tracks ? (
+          <Timeline
+            config={config}
+            layer={layer}
+            time={live.time}
+            select={select}
+            seek={(t) => transport('seek', t)}
+            change={(track) => patch({ track })}
+          />
+        ) : (
+          <div className="st-presets">
+            <div className="st-preset-header">
+              <span>
+                <Zap /> Preset
+              </span>
+              <label className="st-preset-menu">
+                <select
+                  aria-label="Preset"
+                  value={presets.findIndex((p) => p.name === config.name)}
+                  onChange={(e) => {
+                    const next = presets[Number(e.target.value)]
+                    if (next) load(next)
+                  }}
                 >
-                  <span className="st-preset-art" />
-                  <strong>{preset.name}</strong>
-                  <small>{effectNames[swatch.effect]}</small>
-                </button>
-              )
-            })}
+                  <option value={-1}>Chọn preset</option>
+                  {presets.map((p, i) => (
+                    <option key={p.name} value={i}>
+                      {p.name}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown />
+              </label>
+            </div>
+            <div className="st-preset-list">
+              {presets.map((preset, i) => {
+                const swatch = preset.layers.at(-1)!
+                return (
+                  <button
+                    key={preset.name}
+                    className={
+                      'st-preset-card st-pattern-' +
+                      (i % 4) +
+                      (config.name === preset.name ? ' selected' : '')
+                    }
+                    style={layerSwatch(swatch)}
+                    onClick={() => load(preset)}
+                    aria-pressed={config.name === preset.name}
+                  >
+                    <span className="st-preset-art" />
+                    <strong>{preset.name}</strong>
+                    <small>{effectNames[swatch.effect]}</small>
+                  </button>
+                )
+              })}
+            </div>
           </div>
-        </div>
+        )}
 
         <div className="st-stage" ref={stage}>
           <div className="st-stage-status">
@@ -497,6 +514,7 @@ export default function Studio({ scene, led, device, notify }: Props) {
           {drawing.fans.map(({ fan, template, i, cx, cy }) => {
             const targeted =
               layer.target === 'fan:' + fan.id ||
+              layer.target.startsWith('part:' + fan.id + ':') ||
               (!!fan.group && layer.target === 'group:' + fan.group) ||
               layer.target.startsWith('led:' + fan.id + ':')
             return (
@@ -556,6 +574,9 @@ export default function Studio({ scene, led, device, notify }: Props) {
 
         <div className="st-transport">
           <div className="st-timeline">
+            <button title="Timeline" className={tracks ? 'lit' : ''} onClick={() => setTracks(!tracks)}>
+              Timeline
+            </button>
             <button title="Về đầu" onClick={() => transport('seek', 0)}>
               <SkipBack />
             </button>
@@ -955,6 +976,7 @@ export default function Studio({ scene, led, device, notify }: Props) {
                   [
                     ['Nhóm', targets.groupItems],
                     ['Quạt', targets.fans],
+                    ['Vùng từng quạt', targets.partItems],
                     ['Vùng', targets.zoneItems],
                     ['LED', targets.ledItems],
                   ] as const

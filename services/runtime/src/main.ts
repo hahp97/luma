@@ -1,4 +1,5 @@
 import { renderSample } from './sample'
+import { timeline } from '../../../packages/device-sdk/src/timeline'
 import { DeviceManager } from './deviceManager'
 import { checkManager } from './checkManager'
 import { checkStudio } from './checkStudio'
@@ -64,13 +65,23 @@ function updateOverlay(sender: number, frame: number[][] | null, probe = false) 
 let player: Player
 function configure() {
   const program = compile(layout, config)
-  player.configure(program.points, program.layers, program.duration)
+  player.configure(program.points, program.layers, program.duration, timeline(layout, config))
 }
 const manager = new DeviceManager()
+const second = new DeviceManager()
+const hubs = [manager, second]
+function sourceRate() {
+  const active = hubs.filter((h) => h.live)
+  return active.length ? active.reduce((a, b) => (a.limit > b.limit ? a : b)).limit : manager.limit
+}
 let wake: NodeJS.Timeout | undefined
 let wakeAt: number | null = null
 function schedule(now: number) {
-  const next = manager.nextWake(now)
+  const next =
+    hubs
+      .map((h) => h.nextWake(now))
+      .filter((n): n is number => n !== null)
+      .sort((a, b) => a - b)[0] ?? null
   if (next === wakeAt) return
   clearTimeout(wake)
   wakeAt = next
@@ -78,7 +89,7 @@ function schedule(now: number) {
   wake = setTimeout(
     () => {
       wakeAt = null
-      manager.advance(performance.now())
+      hubs.forEach((h) => h.advance(performance.now()))
       broadcast()
     },
     Math.max(1, Math.ceil(next - now)),
@@ -88,16 +99,23 @@ function snapshot(now = performance.now(), base = device.read()) {
   return {
     ...base,
     studio: { ...playback, config, overlay: previews.size > 0 },
+    sourceRate: sourceRate(),
+    second: second.status(now),
     manager: manager.status(now),
   }
 }
 function broadcast(frameOnly = false) {
   const now = performance.now()
   const base = device.read()
-  manager.offer(base.frame, now)
+  hubs.forEach((h) => h.offer(base.frame, now))
+  player.setRate(sourceRate())
   schedule(now)
   const state = snapshot(now, base)
-  const summary = { ...state, manager: { ...state.manager, logs: [], received: null } }
+  const summary = {
+    ...state,
+    second: { ...state.second, logs: [], received: null },
+    manager: { ...state.manager, logs: [], received: null },
+  }
   for (const [id, w] of windows) {
     if (!w.isDestroyed() && !w.webContents.isDestroyed() && (!frameOnly || !w.isMinimized()))
       w.webContents.send('virtual:frame', id === 'monitor' ? state : summary)
@@ -132,8 +150,8 @@ async function open(id: AppId) {
   windows.set(id, w)
   const sender = w.webContents.id
   const release = () => {
-    if (id === 'monitor' && manager.status(performance.now()).mode !== 'simulation') {
-      manager.close()
+    if (id === 'monitor' && hubs.some((h) => h.status(performance.now()).mode !== 'simulation')) {
+      hubs.forEach((h) => h.close())
       broadcast()
     }
     if (previews.has(sender)) {
@@ -231,8 +249,9 @@ async function boot() {
     const studio = event.sender === windows.get('studio')?.webContents
     if (command?.op === 'manager') {
       if (event.sender !== windows.get('monitor')?.webContents) throw Error('Monitor only')
-      manager.command(command, performance.now())
-      if (command.action === 'rate') player.setRate(command.value)
+      const index = command.hub ?? 0
+      if (index !== 0 && index !== 1) throw Error('Unknown virtual hub')
+      hubs[index].command(command, performance.now())
     } else if (command?.op === 'layout') {
       if (!designer && !studio) throw Error('Editor only')
       layout = parseLayout(command.value)
@@ -274,7 +293,7 @@ async function boot() {
 }
 app.on('before-quit', () => {
   clearTimeout(wake)
-  manager.close()
+  hubs.forEach((h) => h.close())
   player?.close()
 })
 app.on('window-all-closed', () => app.quit())

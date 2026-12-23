@@ -151,6 +151,7 @@ export function Field({
     b = chosen.length ? bounds(chosen) : null
   const group = first?.group && chosen.every((f) => f.group === first.group) ? first.group : ''
   const scale = Math.min(size.w / 980, size.h / 760) * zoom
+  const [guides, guide] = useState<{ x?: number; y?: number }>({})
   const ox = size.w / 2 - pan.x * scale,
     oy = size.h / 2 - pan.y * scale
   const hand = tool === 'pan' || space
@@ -160,7 +161,7 @@ export function Field({
     const r = canvas.current!.getBoundingClientRect()
     return { x: e.clientX - r.left, y: e.clientY - r.top }
   }
-  const rate = device.manager?.rate ?? defaultRate
+  const rate = device.sourceRate ?? device.manager?.rate ?? defaultRate
   const shouldSimulate = playing && scene.effect !== 'rgb'
   const latest = useRef({ scene, phase })
   latest.current = { scene, phase }
@@ -324,6 +325,29 @@ export function Field({
     if (!items.length) return
     const a = bounds(items)
     const step = (n: number) => (snap && !e.altKey ? Math.round(n / 8) * 8 : Math.round(n))
+    function align(pos: number, extent: number, delta: number, axis: 'x' | 'y') {
+      let result = step(delta),
+        distance = 5 / scale,
+        line: number | undefined
+      if (snap && !e.altKey && g?.mode === 'move')
+        for (const f of g.all) {
+          if (g.ids.includes(f.id)) continue
+          for (const target of [f[axis], f[axis] + f.size / 2, f[axis] + f.size]) {
+            for (const edge of [pos, pos + extent / 2, pos + extent]) {
+              const gap = Math.abs(target - edge - delta)
+              if (gap < distance) {
+                distance = gap
+                result = target - edge
+                line = target
+              }
+            }
+          }
+        }
+      return { result, line }
+    }
+    const horizontal = align(a.x, a.w, dx, 'x'),
+      vertical = align(a.y, a.h, dy, 'y')
+    guide({ x: horizontal.line, y: vertical.line })
     const k = clamp(
       1 + Math.max(dx / a.w, dy / a.h),
       Math.max(...items.map((f) => 48 / f.size)),
@@ -334,7 +358,7 @@ export function Field({
         !g.ids.includes(f.id)
           ? f
           : g.mode === 'move'
-            ? { ...f, x: f.x + step(dx), y: f.y + step(dy) }
+            ? { ...f, x: f.x + horizontal.result, y: f.y + vertical.result }
             : {
                 ...f,
                 x: a.x + (f.x - a.x) * k,
@@ -359,6 +383,7 @@ export function Field({
       pick([...new Set([...g.ids, ...inside.map((f) => f.id)])])
     }
     if (g && temp) commit({ ...scene, fans: temp })
+    guide({})
     drag.current = null
     box(null)
     setTemp(null)
@@ -517,6 +542,7 @@ export function Field({
             onPointerMove={motion}
             onPointerUp={end}
             onPointerCancel={() => {
+              guide({})
               drag.current = null
               setTemp(null)
               box(null)
@@ -526,6 +552,18 @@ export function Field({
               magnify(zoom * Math.exp(-e.deltaY * 0.001), e.clientX - r.left, e.clientY - r.top)
             }}
           >
+            {guides.x !== undefined && (
+              <i
+                className="snap-line"
+                style={{ left: ox + scale * guides.x, top: 0, width: 1, height: '100%' }}
+              />
+            )}
+            {guides.y !== undefined && (
+              <i
+                className="snap-line"
+                style={{ top: oy + scale * guides.y, left: 0, height: 1, width: '100%' }}
+              />
+            )}
             {fans.map((f) => (
               <div
                 key={f.id}

@@ -65,6 +65,18 @@ export function readTemplate(raw: string): Template {
         'Thiếu vùng nguồn hoặc liên kết vòng.',
       )
   const t: Template = { id: uid(), name: name.trim(), zones: rows }
+  if (file.blades !== undefined) {
+    check(Number.isInteger(file.blades) && file.blades >= 5 && file.blades <= 13, 'Số cánh không hợp lệ')
+    t.blades = file.blades
+  }
+  if (file.frame !== undefined) {
+    check(['square', 'round', 'photo'].includes(file.frame), 'Khung không hợp lệ')
+    t.frame = file.frame
+  }
+  if (file.core !== undefined) {
+    check(Number.isInteger(file.core) && file.core >= 8 && file.core <= 14, 'Trục không hợp lệ')
+    t.core = file.core
+  }
   const keys = new Set(sequence(t))
   check(keys.size > 0, 'Mẫu chưa có LED.')
   if (order !== undefined) {
@@ -82,6 +94,9 @@ export function writeTemplate(t: Template) {
       format: 'luma.fan',
       version: 1,
       name: t.name,
+      blades: t.blades,
+      frame: t.frame,
+      core: t.core,
       zones: t.zones,
       order: t.order ? sequence(t) : undefined,
     },

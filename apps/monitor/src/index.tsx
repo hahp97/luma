@@ -34,7 +34,8 @@ const clock = new Intl.DateTimeFormat('vi-VN', {
   hour12: false,
 })
 export default function Monitor({ s }: PanelProps) {
-  const m = s.manager!
+  const [id, choose] = useState(0)
+  const m = (id ? s.second : s.manager)!
   const active = m.mode === 'exclusive',
     blocked = m.owner === 'vendor',
     simulated = m.mode === 'simulation'
@@ -44,7 +45,9 @@ export default function Monitor({ s }: PanelProps) {
   const issue = m.lastIssue || warning
   function run(command: ManagerCommand) {
     notice('')
-    void send(command).catch(() => notice('Lệnh không còn phù hợp với trạng thái hiện tại.'))
+    void send({ ...command, hub: id }).catch(() =>
+      notice('Lệnh không còn phù hợp với trạng thái hiện tại.'),
+    )
   }
   const entries = (frozen ?? m.logs).filter(
     (l) => !errorsOnly || l.kind === 'warning' || l.kind === 'error',
@@ -73,6 +76,21 @@ export default function Monitor({ s }: PanelProps) {
     <section className="lab" aria-label="Quản lý hub mô phỏng">
       <div className="lab-panel lab-head">
         <div className="lab-identity">
+          {[s.manager!, s.second!].map((h, i) => (
+            <button
+              key={i}
+              aria-pressed={id === i}
+              title={'Hub ' + (i ? 'B' : 'A')}
+              onClick={() => {
+                choose(i)
+                freeze(null)
+                notice('')
+              }}
+            >
+              {' '}
+              {i ? 'B' : 'A'} · {h.fps} FPS
+            </button>
+          ))}
           <div className="lab-logo">
             <Cpu />
           </div>
@@ -290,6 +308,35 @@ export default function Monitor({ s }: PanelProps) {
                   ? 'Thoát app hãng ảo trước khi nhận quyền. Luma không tự giành cổng.'
                   : 'Nhận quyền để thử lỗi truyền. Sau lỗi, bạn cần kết nối lại thủ công.'}
             </small>
+          </div>
+          <div className="lab-panel link-test">
+            <h4>Đường truyền · Hub {id ? 'B' : 'A'}</h4>
+            <label>
+              Độ trễ
+              <select
+                value={m.delay}
+                onChange={(e) => run({ op: 'manager', action: 'delay', value: +e.target.value })}
+              >
+                {[0, 20, 50, 100, 200].map((v) => (
+                  <option key={v} value={v}>
+                    {v} ms
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Băng thông
+              <select
+                value={m.bandwidth}
+                onChange={(e) => run({ op: 'manager', action: 'bandwidth', value: +e.target.value })}
+              >
+                {[0, 8, 16, 32, 64].map((v) => (
+                  <option key={v} value={v}>
+                    {v ? v + ' KiB/s' : 'Không giới hạn'}
+                  </option>
+                ))}
+              </select>
+            </label>
           </div>
           <div className="lab-note">
             <Box />

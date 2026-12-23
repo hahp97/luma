@@ -414,3 +414,27 @@
     min-height: 136px;
   }
 }
+.lab .link-test {
+  padding: 12px 16px;
+}
+.link-test label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 8px;
+  font-size: 12px;
+}
+.link-test select {
+  background: #232232;
+  color: #ddd9ff;
+  border: 1px solid #49445c;
+  padding: 4px;
+  border-radius: 6px;
+}
+.lab .lab-identity button[aria-pressed='true'] {
+  border-color: #9860f8;
+  color: #ccafff;
+}
+.lab .lab-identity {
+  flex-wrap: wrap;
+}

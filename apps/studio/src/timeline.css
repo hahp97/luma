@@ -1,0 +1,89 @@
+.tracks {
+  padding: 0 16px 8px;
+  border-bottom: 1px solid var(--edge);
+  font-size: 12px;
+}
+.tracklist {
+  height: 90px;
+  overflow: auto;
+  background: #10111a;
+  border: 1px solid #302c40;
+  border-radius: 8px;
+  padding: 4px 12px 4px 4px;
+}
+.track {
+  display: grid;
+  grid-template-columns: 112px 1fr;
+  align-items: center;
+  gap: 10px;
+  margin: 2px 0;
+}
+.editor .track button {
+  min-height: 24px;
+  display: block;
+  padding: 3px 6px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 12px;
+  text-align: left;
+}
+.editor .current > button {
+  background: #452378;
+  border-color: #9a66ff;
+}
+.lane {
+  position: relative;
+  height: 20px;
+  cursor: crosshair;
+  border-radius: 4px;
+  background: repeating-linear-gradient(90deg, #55536a 0 1px, #1c1c29 1px 10%);
+}
+.clip,
+.lane i {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.lane i {
+  width: 1px;
+  background: #fff;
+  top: -2px;
+  bottom: -2px;
+}
+.editor .lane button.diamond {
+  position: absolute;
+  top: 5px;
+  width: 10px;
+  height: 10px;
+  min-height: 0;
+  padding: 0;
+  transform: translateX(-50%) rotate(45deg);
+  border: 1px solid white;
+  border-radius: 2px;
+}
+.tracktools,
+.tracktools label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.tracktools {
+  margin-top: 7px;
+  color: #c6c3d7;
+}
+.editor .tracktools :is(button, select, input[type='number']) {
+  padding: 3px 6px;
+  min-height: 26px;
+  font-size: 12px;
+}
+.editor .tracktools input[type='number'] {
+  width: 60px;
+}
+.tracktools input[type='range'] {
+  width: 72px;
+}
+.tracktools strong {
+  color: #57f4d9;
+  font-variant-numeric: tabular-nums;
+}

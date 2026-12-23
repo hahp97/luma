@@ -32,7 +32,7 @@ export function Face({ template, led, color, side = false, back, active, onDot, 
         (back ? 'back ' : '')
       }
     >
-      {!led && !side && <div className="housing" />}
+      {!led && !side && template.frame === 'photo' && <div className="housing" />}
       {showSide && edge.length > 0 && (
         <div className="infinity" style={{ color: color(edge[0]) }}>
           {[0, 1, 2, 3, 4].map((i) => (
@@ -48,6 +48,55 @@ export function Face({ template, led, color, side = false, back, active, onDot, 
         </div>
       )}
       <svg className="lightmap" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+        {!led && !side && template.frame !== 'photo' && (
+          <g className="fan-shell" pointerEvents="none">
+            <rect
+              x="1"
+              y="1"
+              width="98"
+              height="98"
+              rx={template.frame === 'round' ? 48 : 11}
+              fill="#171924"
+              stroke="#404456"
+              strokeWidth=".55"
+            />
+            {template.frame !== 'round' &&
+              [8, 92].flatMap((x) =>
+                [8, 92].map((y) => (
+                  <circle
+                    key={x + '-' + y}
+                    cx={x}
+                    cy={y}
+                    r="3"
+                    fill="#070912"
+                    stroke="#454858"
+                    strokeWidth=".4"
+                  />
+                )),
+              )}
+            <circle cx="50" cy="50" r="44" fill="#090b14" stroke="#262936" strokeWidth="2" />
+            {Array.from({ length: template.blades ?? 9 }, (_, i) => (
+              <path
+                key={i}
+                transform={'rotate(' + (360 * i) / (template.blades ?? 9) + ' 50 50)'}
+                d="M 43 44 Q 54 32 48 12 Q 65 11 74 24 Q 62 25 53 45 Z"
+                fill="#282c3b"
+                stroke="#333849"
+                strokeWidth=".45"
+              />
+            ))}
+            <circle
+              cx="50"
+              cy="50"
+              r={template.core ?? 12}
+              fill="#11131c"
+              stroke="#454759"
+              strokeWidth=".6"
+            />
+            <path d="M44 54l5 -8M48 54l5 -8M52 54l5 -8" fill="none" stroke="#aea3c9" strokeWidth="1.5" />
+            {back && <path d="M17 17L83 83M17 83L83 17" stroke="#181924" strokeWidth="4" />}
+          </g>
+        )}
         {led && (
           <rect
             x=".4"

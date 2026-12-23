@@ -28,6 +28,15 @@ export class DeviceManager {
   private lastIssue = ''
   private pending: number[][] | null = null
   private deadline = 0
+  private delay = 0
+  private bandwidth = 0
+  private flight: { frame: number[][]; packet: Uint8Array; due: number } | null = null
+  get limit() {
+    return this.rate
+  }
+  get live() {
+    return this.mode === 'exclusive'
+  }
   private expires: number | null = null
   private lastLog = -Infinity
   private times: number[] = []
@@ -48,6 +57,7 @@ export class DeviceManager {
     this.record('warning', text)
   }
   private drop() {
+    this.flight = null
     this.hub.release('luma')
     this.pending = null
     this.expires = null
@@ -86,6 +96,17 @@ export class DeviceManager {
   }
   command(cmd: ManagerCommand, now: number) {
     switch (cmd.action) {
+      case 'delay':
+      case 'bandwidth': {
+        const options = cmd.action === 'delay' ? [0, 20, 50, 100, 200] : [0, 8, 16, 32, 64]
+        if (!options.includes(cmd.value)) throw Error('Invalid link profile')
+        this[cmd.action] = cmd.value
+        this.record(
+          'state',
+          this.delay + ' ms · ' + (this.bandwidth ? this.bandwidth + ' KiB/s' : 'Không giới hạn'),
+        )
+        break
+      }
       case 'rate':
         if (!rates.includes(cmd.value)) throw Error('Mức FPS không hợp lệ')
         if (this.rate === cmd.value) break
@@ -160,6 +181,7 @@ export class DeviceManager {
         if (this.mode !== 'exclusive' || this.expires !== null)
           throw Error('Cần phiên LED ảo đang hoạt động')
         if (cmd.value === 'timeout') {
+          this.flight = null
           this.expires = now + timeoutMs
           this.pending = null
           this.record('warning', 'Mô phỏng hub im lặng · chờ ' + timeoutMs + ' ms')
@@ -188,8 +210,8 @@ export class DeviceManager {
     if (this.mode !== 'exclusive' || this.expires !== null) return
     if (!same(this.pending, frame)) {
       if (this.pending) this.replaced++
-      const first = this.lastLog === -Infinity
-      this.pending = !first && same(this.hub.frame, frame) ? null : frame
+      const latest = this.flight?.frame ?? (this.lastLog === -Infinity ? null : this.hub.frame)
+      this.pending = same(latest, frame) ? null : frame
     }
     this.advance(now)
   }
@@ -198,6 +220,12 @@ export class DeviceManager {
     if (this.expires !== null) {
       if (now >= this.expires) this.fail('Quá thời gian chờ 450 ms · đã nhả quyền.')
       return
+    }
+    if (this.flight) {
+      if (now < this.flight.due) return
+      this.transmit(this.flight.packet, now)
+      this.flight = null
+      if (this.pending && same(this.hub.frame, this.pending)) this.pending = null
     }
     if (!this.pending || now < this.deadline) return
     this.times = this.times.filter((t) => now - t < 1000)
@@ -210,19 +238,25 @@ export class DeviceManager {
     const period = 1000 / this.rate
     this.deadline = Math.max(this.deadline + period, now + period * 0.5)
     try {
-      this.transmit(rgbPacket(frame), now)
+      const packet = rgbPacket(frame)
+      const wait = this.delay + (this.bandwidth ? (packet.length * 1000) / (1024 * this.bandwidth) : 0)
+      if (wait) this.flight = { frame, packet, due: now + wait }
+      else this.transmit(packet, now)
     } catch {
       this.fail('Khung LED không hợp lệ · đã nhả quyền.')
     }
   }
   nextWake(now: number) {
     if (this.expires !== null) return this.expires
+    if (this.flight) return this.flight.due
     if (this.pending) return this.deadline
     const last = this.times.at(-1)
     return last !== undefined && last + 1000 > now ? last + 1000 : null
   }
   status(now: number): ManagerState {
     return {
+      delay: this.delay,
+      bandwidth: this.bandwidth,
       mode: this.mode,
       owner: this.hub.owner,
       online: this.hub.online,

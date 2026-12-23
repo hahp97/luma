@@ -4,11 +4,13 @@ export const defaultRate: Rate = 24
 export type LinkMode = 'simulation' | 'standby' | 'exclusive'
 export type Owner = 'vendor' | 'luma' | 'none'
 export type Failure = 'timeout' | 'corrupt' | 'crash'
-export type ManagerCommand =
+export type ManagerCommand = { hub?: number } & (
+  | { op: 'manager'; action: 'delay' | 'bandwidth'; value: number }
   | { op: 'manager'; action: 'standby' | 'claim' | 'release' | 'reset' | 'clear' }
   | { op: 'manager'; action: 'vendor' | 'plug'; value: boolean }
   | { op: 'manager'; action: 'rate'; value: Rate }
   | { op: 'manager'; action: 'fail'; value: Failure }
+)
 export type Trace = {
   id: number
   time: number
@@ -18,6 +20,8 @@ export type Trace = {
   sample?: string
 }
 export interface ManagerState {
+  delay: number
+  bandwidth: number
   mode: LinkMode
   owner: Owner
   online: boolean

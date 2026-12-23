@@ -111,7 +111,7 @@
 .fc-grid p {
   grid-column: 1/-1;
 }
-.editor .fc-tile {
+.editor .fc button.fc-tile {
   display: block;
   overflow: hidden;
   width: 100%;

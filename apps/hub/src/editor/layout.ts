@@ -19,6 +19,7 @@ export function studioLayout(scene: Scene): LightPoint[] {
       names.add('fan:' + f.id)
       if (f.group) names.add('group:' + f.group)
       names.add('zone:' + d.z.id)
+      names.add('part:' + f.id + ':' + d.z.id)
       names.add('led:' + f.id + ':' + d.address)
       if (f.source || d.z.link) continue
       const p = world(f, d)

@@ -2,11 +2,11 @@
 
 **A desktop lighting studio for addressable RGB layouts.** Build a fan from individual lighting zones, arrange devices on a shared canvas, and animate the result with a Rust rendering engine.
 
-**Version 0.5.0 · Virtual devices only · Vietnamese interface**
+**Version 0.6.0 · Virtual devices only · Vietnamese interface**
 
 Luma runs locally. It does not enumerate USB devices, open serial ports, adjust physical fans, or communicate with vendor software. The Leopard profile models five virtual ports with 280 RGB addresses. Its behavior has not been verified on a physical controller.
 
-![Fan Collection comparing Chase Alt at 24 and 60 FPS in Studio](docs/fan-collection.png)
+![First Light playing across ten fans in the Luma 0.6 timeline](docs/first-light.png)
 
 ## Quick start
 
@@ -23,10 +23,35 @@ After the first build, run `pnpm start` to open Designer or `pnpm start --app=st
 
 ## Try a scene
 
+![Fan Collection comparing Chase Alt at 24 and 60 FPS in Studio](docs/fan-collection.png)
+
 1. Open **Studio → Fan Collection**. Choose **Chase Alt** and compare the same animation at 24 FPS and a second sample rate. This four-second preview uses a reference ring of 24 LEDs. It leaves the live scene untouched.
 2. Select **Áp dụng** to play the preset on your layout. Use the layer inspector to adjust color, speed, direction, blend mode, and target. Choose an individual LED, zone, fan, group, or the entire layout.
 3. Open **Hub ảo** from Designer. Select **Chuyển sang chờ → Nhận quyền LED** to start an exclusive session with the emulator. Compare the incoming strips with your layout.
 4. Use **Nhả quyền** or close Monitor to end the session. Studio can continue playing in another open window.
+
+## What's new in 0.6
+
+**Fan Builder.** In **Thiết bị**, choose a square or circular frame, 5–13 blades, and a hub radius. The **Ảnh** option restores the fixed reference photo. These appearance settings travel with fan templates. Changing the shell preserves LED addresses. Drag fans in **Ánh sáng** to snap to nearby edges and centers. Hold Alt during a drag to bypass snapping.
+
+![Fan Builder with nine blades, illuminated rails and an infinity mirror](docs/fan-builder.png)
+
+**Per-fan lighting.** In Studio, choose **Phạm vi → Vùng từng quạt** to target one zone on one fan. Use **Vùng** for that zone across all fans. Linked and mirrored branches still share the same underlying color.
+
+### Build a timeline
+
+1. Select a layer and click **Timeline** beside the transport controls. Click a track to pause and seek.
+2. Select **+ Thêm mốc** to capture the current layer settings. Edit the two colors, opacity, and speed beside the timestamp. Click a diamond to revisit a keyframe. Each track supports 32 keyframes.
+3. Choose **Crossfade** for a continuous blend, **Fade** for a dip to black on an isolated layer, or **Wipe** for a reveal in LED order. Set **Trễ** for a layer delay and **Lệch/quạt** for an offset between fans in address order. Both are measured in seconds.
+4. Use **Luôn phát** for a repeating layer or assign a simulated PC event. Event-specific layers play alongside the base layers and replace the default transition for that event. Set the scene duration before adding delays. A keyframe delayed past the end of the loop will not play.
+
+Try [First Light](docs/first-light.luma-scene.json) with the default layout. In **Studio → Cảnh → Nhập JSON**, open the file and select **Mở cảnh**. Click **Bật PC** to see a five-second sequence with staggered hub lights, moving trails, and mirror highlights. **Tắt PC** fades the scene to black. These buttons operate inside Luma only.
+
+### Compare two virtual hubs
+
+In Monitor, claim **A** and **B** separately. Both receivers mirror the same five-strip stream. Each has independent ownership, frame limit, packet log, faults, latency, and bandwidth. For a quick comparison, leave A at 24 FPS, set B to 50 ms and 16 KiB/s, and play an animated scene. Disconnect B to check that A keeps receiving frames. The simulator applies latency and serialization time per RGB packet, with one in flight and one pending update per hub. This is a simulation, not a measurement of a physical controller.
+
+![Virtual hubs A and B in Monitor with a 50 ms delay on hub B](docs/dual-hubs.png)
 
 ## Workspaces
 
@@ -66,7 +91,7 @@ Audio, screen ambience, startup, shutdown, sleep, and wake use synthetic data or
 
 ### Virtual output
 
-The default output limit is **24 FPS**. Monitor also offers 12, 18, 30, 42, and 60 FPS. Only changed frames are transmitted. A static scene can show zero outgoing FPS while its colors remain visible. The runtime keeps only the latest pending frame and releases ownership on failure. Reconnection always requires a manual claim.
+The default output limit is **24 FPS** per hub. The shared source runs at the highest active limit. Monitor also offers 12, 18, 30, 42, and 60 FPS. Only changed frames are transmitted. A static scene can show zero outgoing FPS while its colors remain visible. Each receiver keeps the newest pending frame and releases its own session on failure. Reconnection always requires a manual claim.
 
 The emulator accepts a 34-byte layout followed by 849-byte RGB frames. It has no PWM or firmware commands. The device model and timing limits are simulation assumptions.
 

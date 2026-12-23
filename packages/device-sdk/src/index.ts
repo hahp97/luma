@@ -29,6 +29,8 @@ export type Command =
 export interface Snapshot {
   kind: 'virtual'
   studio?: StudioState
+  sourceRate?: number
+  second?: ManagerState
   manager?: ManagerState
   revision: number
   frame: number[][]

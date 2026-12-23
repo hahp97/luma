@@ -1,4 +1,4 @@
-# Kiến trúc Luma 0.5.0
+# Kiến trúc Luma 0.6.0
 
 ## Luồng dữ liệu
 
@@ -51,6 +51,12 @@ Khi xem thử, Field lấy mẫu màu tại tọa độ đã biến đổi, rồ
 - `Player` dùng đồng hồ đơn điệu, tối đa một yêu cầu đang xử lý. Phản hồi thuộc cấu hình cũ bị loại bỏ. Worker gọi `renderScene` qua N-API. Chỉ khi đổi cấu hình mới cần gửi lại mảng điểm và lớp. Rust trộn các lớp từ dưới lên, áp màu tô tay rồi áp cảnh nguồn PC ảo. Driver ảo áp độ sáng toàn cục khi đọc.
 - Thứ tự ưu tiên là dò LED, xem thử tạm thời trên Field, Studio, RGB thủ công. Runtime theo dõi lớp tạm theo ID cửa sổ và bỏ lớp khi cửa sổ đóng hoặc tải lại. Xem thử 4 mốc màu của Field vẫn được tính cục bộ để giữ hành vi v0.2.
 - Cấu hình Studio đang chỉnh lưu ở `.cache/local/studio-v1.json`. Thư viện và sơ đồ dùng localStorage. Tệp `luma.studio` phiên bản 1 chứa `config` với tên, thời lượng 2–120 giây và 1–16 lớp. Không có lệnh hệ thống trong tệp. Các nút PC ảo chỉ gửi lệnh cho Player.
+
+## Timeline và hai hub ảo
+
+Mỗi lớp có thể lưu một track với tối đa 32 mốc. Vị trí mốc tính theo tỷ lệ thời lượng cảnh. Thời gian trễ lớp và khoảng lệch giữa quạt tính bằng giây. Worker tích phân tốc độ theo từng đoạn để việc tua và phát liên tục cho cùng pha. Rust nhận pha, hai màu RGB24 và độ mờ trên từng địa chỉ trước khi trộn lớp. Cảnh v0.5 không có track tiếp tục dùng renderScene. Đích part kết hợp ID quạt với ID vùng, kể cả vùng dùng chung nguồn.
+
+Hai DeviceManager nhận cùng khung sau khi chỉnh độ sáng. Mỗi bên có bộ giới hạn FPS, bộ nhận, trạng thái kết nối và nhật ký riêng. Bộ hẹn giờ chọn hạn gần nhất của cả hai. Gói RGB đang truyền có thời gian chờ bằng độ trễ cộng thời gian truyền 849 byte. Khi mất kết nối, bộ quản lý hủy cả gói đang truyền lẫn khung đang chờ của hub đó.
 
 ## Đo hiệu năng
 

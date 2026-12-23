@@ -1008,3 +1008,24 @@
     gap: 5px;
   }
 }
+.fan-spec {
+  display: grid;
+  grid-template-columns: 1fr 1.6fr 1fr;
+  gap: 8px;
+  margin: 12px 0;
+  color: #bfc1d4;
+  font-size: 12px;
+}
+.editor .fan-spec select {
+  display: block;
+  width: 100%;
+  padding: 5px;
+  margin-top: 4px;
+  min-height: 30px;
+}
+.snap-line {
+  position: absolute;
+  pointer-events: none;
+  background: #38ebc9;
+  z-index: 6;
+}
