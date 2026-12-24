@@ -36,7 +36,8 @@ import {
   clamp,
   type Kind,
   cable,
-  gpuCable,
+  cablePreset,
+  cableY,
   cablePhase,
   type CableSpec,
   type Zone,
@@ -61,6 +62,8 @@ export function Builder(props: Props) {
 
 function CableBuilder({ t, setT, led, add, newTemplate }: Props) {
   const s = t.cable!
+  const [editing, shape] = useState(false)
+  const span = s.span ?? 88
   const [tick, time] = useState(0)
   const [play, start] = useState(true)
   useEffect(() => {
@@ -83,6 +86,9 @@ function CableBuilder({ t, setT, led, add, newTemplate }: Props) {
             />
             <PenLine />
           </label>
+          <button aria-pressed={editing} onClick={() => shape(!editing)}>
+            {editing ? 'Xong' : 'Uốn dây'}
+          </button>
           <button onClick={() => start(!play)}>{play ? 'Tạm dừng' : 'Phát'} · Sao băng</button>
         </div>
         <div className="viewport gridpaper">
@@ -104,6 +110,42 @@ function CableBuilder({ t, setT, led, add, newTemplate }: Props) {
                 )
               }}
             />
+            {editing &&
+              [0, 1].map((i) => {
+                const y = cableY(s, (i + 1) / 3)
+                const move = (v: number) => {
+                  const values: [number, number] = [
+                    Math.round(cableY(s, 1 / 3)),
+                    Math.round(cableY(s, 2 / 3)),
+                  ]
+                  values[i] = clamp(Math.round(v), -20, 20)
+                  update({ handles: values })
+                }
+                return (
+                  <button
+                    key={i}
+                    className="cable-grip"
+                    aria-label={'Điểm uốn ' + (i + 1)}
+                    title="Kéo lên xuống hoặc dùng phím mũi tên"
+                    style={{ left: 50 + span * ((i + 1) / 3 - 0.5) + '%', top: 50 + y + '%' }}
+                    onPointerDown={(e) => e.currentTarget.setPointerCapture(e.pointerId)}
+                    onPointerMove={(e) => {
+                      if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+                        const r = e.currentTarget.parentElement!.getBoundingClientRect()
+                        move((100 * (e.clientY - r.top)) / r.height - 50)
+                      }
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+                        e.preventDefault()
+                        move(y + (e.key === 'ArrowUp' ? -1 : 1))
+                      }
+                    }}
+                  >
+                    {i + 1}
+                  </button>
+                )
+              })}
           </div>
         </div>
       </section>
@@ -111,14 +153,40 @@ function CableBuilder({ t, setT, led, add, newTemplate }: Props) {
         <div className="scroll">
           <div className="line">
             <h2>Dây nguồn</h2>
-            <button title="Dây nguồn VGA" onClick={() => setT(gpuCable())}>
-              VGA 2×10
-            </button>
             <button title="Mẫu quạt mới" onClick={newTemplate}>
               <Plus /> Quạt
             </button>
           </div>
-          <div style={{ display: 'grid', gap: 18, padding: '18px 0', fontSize: 13 }}>
+          <div className="cable-presets">
+            {([24, 8, 16] as const).map((pin) => (
+              <button
+                key={pin}
+                title={pin === 8 ? 'Dây nguồn VGA' : pin === 16 ? 'VGA 16-pin' : 'Main 24-pin'}
+                onClick={() => setT(cablePreset(pin))}
+              >
+                {pin === 24 ? 'Main' : 'VGA'} {pin}p
+              </button>
+            ))}
+          </div>
+          <div style={{ display: 'grid', gap: 12, padding: '12px 0', fontSize: 13 }}>
+            <small>Mẫu minh họa · Số chân nguồn không quyết định số LED.</small>
+            <label>
+              <span className="line">
+                Chiều dài <b>{Math.round((span / 88) * 100)}%</b>
+              </span>
+              <input
+                aria-label="Chiều dài dây"
+                style={{ width: '100%', accentColor: '#a282ff' }}
+                type="range"
+                min={40}
+                max={88}
+                value={span}
+                onChange={(e) => update({ span: +e.target.value })}
+              />
+            </label>
+            {s.handles && (
+              <button onClick={() => update({ handles: undefined })}>Khôi phục đường cong</button>
+            )}
             {(
               [
                 ['lanes', 'Số dải', 1, 12],
@@ -137,7 +205,9 @@ function CableBuilder({ t, setT, led, add, newTemplate }: Props) {
                   min={min}
                   max={max}
                   value={s[key]}
-                  onChange={(e) => update({ [key]: +e.target.value })}
+                  onChange={(e) =>
+                    update({ [key]: +e.target.value, ...(key === 'bend' ? { handles: undefined } : {}) })
+                  }
                 />
               </label>
             ))}

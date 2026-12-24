@@ -1,4 +1,4 @@
-# Kiến trúc Luma 0.7.0-alpha.2
+# Kiến trúc Luma 0.7.0-alpha.3
 
 ## Luồng dữ liệu
 
@@ -74,3 +74,10 @@ Sau khi build, chạy `.\luma.cmd bench` hoặc `pnpm bench`. Mỗi lượt đo 
 - Với dây zíc zắc, dải lẻ theo chỉ số từ 0 đảo địa chỉ. Pha hiệu ứng theo vị trí hình học để sao băng vẫn chạy cùng chiều trên từng dải. Chế độ song song dùng địa chỉ của dải đầu và bỏ lệch pha.
 - Mỗi cover chiếm một khoảng liên tục trên một cổng ảo. Đích `cables` bao gồm các địa chỉ đã gán cho dây. Mẫu trong bộ Cables thêm một lớp vào cảnh đang chỉnh. Chọn mẫu khác thay lớp mẫu dây và giữ các lớp còn lại.
 - `virtual:preflight` chỉ nhận yêu cầu từ Monitor. Mỗi lần chạy tạo bộ giả lập và phiên riêng với mốc thời gian nhân tạo. Hai phiên đang mở và bản ghi của chúng không tham gia. Kết quả chỉ đánh giá quy tắc của mô phỏng.
+
+## Alpha 3 · Đường chạy liên thiết bị
+
+- Mẫu dây cũ dùng chiều ngang 88 đơn vị và đường cong theo độ cong ban đầu. Hai điểm điều khiển tùy chọn nằm tại 1/3 và 2/3 chiều ngang. Phép nội suy thay đổi tọa độ, giữ nguyên khóa LED và thứ tự địa chỉ.
+- Đường chạy relay xếp các địa chỉ đã chọn của quạt trước các địa chỉ cover, giữ thứ tự cổng và địa chỉ trong mỗi nhóm. Bộ biên dịch giữ nguyên mảng điểm đầu ra và tính vị trí riêng cho từng lớp. Mã đường chạy 2 dùng giá trị 0 cho điểm bị loại và 1 cộng vị trí chuẩn hóa cho điểm được chọn. Mã 0 và 1 giữ mặt nạ nhị phân.
+- Trong phép đo 10 giây mỗi lượt trên 280 LED ảo, tiến trình benchmark đạt 23,98 FPS với một lớp và 23,99 FPS với bốn lớp. Bộ nhớ RSS lần lượt là 82,5 và 83,9 MiB. CPU tương ứng 2,03% và 1,88% của một lõi. Các số liệu chỉ phản ánh tiến trình benchmark trên máy thử.
+- Trong phép thử riêng với đồng hồ mô phỏng và nguồn 24 FPS, giới hạn 8, 16, 32 và 64 KiB/s cho tốc độ nhận lần lượt 9,6, 19,2, 23,4 và 23,7 FPS. Cả bốn lần ngắt và kết nối lại đều giữ quyền của ứng dụng hãng ảo. Chạy lại bằng lệnh `node --import tsx scripts/bench.ts 10` sau khi build.

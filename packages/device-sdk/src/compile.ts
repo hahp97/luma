@@ -37,6 +37,7 @@ export function compile(layout: LightPoint[], config: StudioConfig) {
   for (const [i, p] of layout.entries()) points.push(p.x, p.y, p.local, i / layout.length, p.ink)
   // Keep an all-black placeholder for an empty layout or when all layers are hidden.
   if (!points.length) points.push(0, 0, 0, 0, -1)
+  // Keep output in port order. Only the animation coordinates change.
   for (const l of config.layers) {
     if (!l.enabled || (solo && !l.solo)) continue
     layers.push(
@@ -49,9 +50,20 @@ export function compile(layout: LightPoint[], config: StudioConfig) {
       ['normal', 'add', 'screen'].indexOf(l.blend),
       l.width,
       l.scale,
-      l.path === 'global' ? 1 : 0,
+      l.path === 'relay' ? 2 : l.path === 'global' ? 1 : 0,
     )
-    for (const p of layout) layers.push(l.target === 'all' || p.targets.includes(l.target) ? 1 : 0)
+    const active = layout.map((p) => l.target === 'all' || p.targets.includes(l.target))
+    if (l.path === 'relay') {
+      const order = layout
+        .map((p, i) => ({ i, cable: p.targets.includes('cables') }))
+        .filter((p) => active[p.i])
+      order.sort((a, b) => Number(a.cable) - Number(b.cable))
+      const route = layout.map(() => 0)
+      order.forEach(({ i }, rank) => {
+        route[i] = 1 + rank / order.length
+      })
+      layers.push(...route)
+    } else layers.push(...active.map(Number))
     if (!layout.length) layers.push(0)
   }
   if (!layers.length) layers.push(0, 0, 0, 1, 0, 1, 0, 0.5, 1, 0, ...Array(points.length / 5).fill(0))

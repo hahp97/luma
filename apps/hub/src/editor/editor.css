@@ -1029,3 +1029,29 @@
   background: #38ebc9;
   z-index: 6;
 }
+
+.editor .cable-grip {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  cursor: ns-resize;
+  touch-action: none;
+  border: 2px solid #e3dfff;
+  border-radius: 50%;
+  padding: 0;
+  width: 28px;
+  height: 28px;
+  background: #6333d2;
+  color: white;
+  box-shadow: 0 0 0 5px #905bff44;
+}
+.cable-presets {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5px;
+  margin-top: 12px;
+}
+.editor .cable-presets button {
+  font-size: 12px;
+  padding: 5px;
+  justify-content: center;
+}

@@ -20,6 +20,8 @@ export type Zone = {
   link?: string
 }
 export type CableSpec = {
+  span?: number
+  handles?: [number, number]
   lanes: number
   leds: number
   bend: number
@@ -86,6 +88,13 @@ export function blank(id = uid()): Template {
     ],
   }
 }
+export function cableY(s: CableSpec, u: number) {
+  if (!s.handles) return s.bend * (4 * u * (1 - u) - 0.5)
+  const values = [-s.bend / 2, ...s.handles, -s.bend / 2]
+  const k = Math.min(2, Math.floor(u * 3)),
+    v = u * 3 - k
+  return values[k] + (values[k + 1] - values[k]) * v * v * (3 - 2 * v)
+}
 export function cable(
   spec: CableSpec = { lanes: 4, leds: 15, bend: -18, wiring: 'forward', cascade: true },
   id = uid(),
@@ -93,6 +102,11 @@ export function cable(
 ): Template {
   const { lanes, leds, bend, wiring, cascade } = spec
   if (
+    (spec.span !== undefined && (!Number.isInteger(spec.span) || spec.span < 40 || spec.span > 88)) ||
+    (spec.handles !== undefined &&
+      (!Array.isArray(spec.handles) ||
+        spec.handles.length !== 2 ||
+        !spec.handles.every((v) => Number.isInteger(v) && Math.abs(v) <= 20))) ||
     ![lanes, leds, bend].every(Number.isInteger) ||
     lanes < 1 ||
     lanes > 12 ||
@@ -106,9 +120,13 @@ export function cable(
   const t = blank(id)
   for (const z of t.zones) z.on = false
   for (let i = 0; i < lanes; i++) {
-    const path = Array.from({ length: 33 }, (_, j) => {
-      const u = j / 32
-      return { x: 6 + 88 * u, y: 50 + (i - (lanes - 1) / 2) * 4.5 + bend * (4 * u * (1 - u) - 0.5) }
+    const steps = spec.handles ? 60 : 32
+    const path = Array.from({ length: steps + 1 }, (_, j) => {
+      const u = j / steps
+      return {
+        x: 50 + (spec.span ?? 88) * (u - 0.5),
+        y: 50 + (i - (lanes - 1) / 2) * 4.5 + cableY(spec, u),
+      }
     })
     t.zones.push({
       kind: 'custom',
@@ -121,17 +139,30 @@ export function cable(
       link: wiring === 'parallel' && i ? 'wire-0' : undefined,
     })
   }
-  return { ...t, name, cable: { lanes, leds, bend, wiring, cascade } }
+  return {
+    ...t,
+    name,
+    cable: { lanes, leds, bend, wiring, cascade, span: spec.span ?? 88, handles: spec.handles },
+  }
 }
 export function cablePhase(spec: CableSpec, d: Dot) {
   const lane = spec.cascade && spec.wiring !== 'parallel' ? Number(d.z.id.slice(5)) : 0
   return (d.i / d.z.n + lane * 0.137) % 1
 }
+export function cablePreset(pin: 8 | 16 | 24) {
+  if (pin === 8) return gpuCable()
+  const t = cable()
+  return cable(
+    { ...t.cable!, ...(pin === 16 ? { lanes: 3, leds: 16, bend: 14 } : {}) },
+    t.id,
+    pin === 16 ? 'VGA 16-pin · Cover' : 'Main 24-pin · Cover',
+  )
+}
 export function gpuCable() {
   return cable(
     { lanes: 2, leds: 10, bend: 16, wiring: 'forward', cascade: true },
     uid(),
-    'Cover dây nguồn VGA',
+    'VGA 8-pin · Cover',
   )
 }
 

@@ -223,6 +223,23 @@ export async function checkEditor(w: BrowserWindow, dir: string) {
   await click('Thiết bị')
   await click('Cover dây nguồn')
   await assertJS("document.querySelectorAll('.fan-preview .cable [data-led]').length===60")
+  await click('VGA 16-pin')
+  await assertJS("document.querySelectorAll('.fan-preview .cable [data-led]').length===48")
+  await click('Main 24-pin')
+  await click('Uốn dây')
+  await run(
+    "(()=>{const input=document.querySelector('[aria-label=\"Chiều dài dây\"]');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,'75');input.dispatchEvent(new Event('input',{bubbles:true}))})()",
+  )
+  await pause()
+  await run(
+    "(()=>{const b=document.querySelectorAll('.cable-grip')[1];for(let i=0;i<18;i++)b.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowDown',bubbles:true}))})()",
+  )
+  await pause()
+  await assertJS(
+    "document.querySelectorAll('.cable-grip').length===2&&document.querySelector('.cable-grip').style.left!=='50%'",
+  )
+  await capture(w, dir, 'cable-shape')
+  await click('Xong')
   await capture(w, dir, 'cable')
   await click('Thêm vào sơ đồ')
   await assertJS(total + '===11')
@@ -263,7 +280,17 @@ export async function checkEditor(w: BrowserWindow, dir: string) {
   await click('Studio')
   await pause(400)
   await assertJS("document.querySelectorAll('.cable [data-led]').length===80")
+  await click('Fan Collection')
+  await click('Relay')
+  await click('Relay Comet')
+  await click('Áp dụng')
+  await pause(450)
+  await assertJS(
+    "window.luma.read().then(s=>s.studio.playing&&s.studio.config.layers[0].path==='relay')",
+  )
   await capture(w, dir, 'power-covers')
+  await click('Hoàn tác cảnh')
+  await click('Dừng')
   await click('Ánh sáng')
   await click('Hoàn tác · Ctrl Z')
   await click('Hoàn tác · Ctrl Z')

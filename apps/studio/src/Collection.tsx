@@ -5,10 +5,32 @@ import { hex } from '../../../packages/ui/src'
 import './collection.css'
 
 const color = (s: Uint32Array, j: number, i: number) => hex(s[(j % 480) * 24 + i])
-function draw(c: CanvasRenderingContext2D, s: Uint32Array, j: number, cable = false) {
+function draw(c: CanvasRenderingContext2D, s: Uint32Array, j: number, cable = false, relay = false) {
   c.save()
   c.translate(184, 184)
   c.clearRect(-184, -184, 368, 368)
+  if (relay) {
+    c.lineCap = 'round'
+    for (let i = 0; i < 24; i++) {
+      c.strokeStyle = c.shadowColor = color(s, j, i)
+      c.shadowBlur = 14
+      c.lineWidth = 12
+      c.beginPath()
+      if (i < 12) {
+        const a = (i * Math.PI) / 6
+        c.arc(-80, 0, 68, a + 0.1, a + 0.42)
+      } else {
+        const x = 12 + (i - 12) * 13
+        for (const y of [-23, 0, 23]) {
+          c.moveTo(x, y + 30 * Math.cos(x / 50))
+          c.lineTo(x + 6, y + 30 * Math.cos((x + 6) / 50))
+        }
+      }
+      c.stroke()
+    }
+    c.restore()
+    return
+  }
   if (cable) {
     for (let lane = 0; lane < 5; lane++)
       for (let i = 0; i < 24; i++) {
@@ -174,6 +196,7 @@ function Compare({ id, rate, playing }: { id: number; rate: number; playing: boo
                 s,
                 j,
                 presets[id].layers.some((l) => l.target === 'cables'),
+                presets[id].layers.some((l) => l.path === 'relay'),
               )
               previous[i] = j
             }
@@ -212,7 +235,7 @@ function favorites(): string[] {
   } catch {}
   return []
 }
-const filters = ['Fans', 'Cables', 'Tất cả', '★', '1D', '2D', 'Strips', 'Ambience']
+const filters = ['Fans', 'Cables', 'Relay', 'Tất cả', '★', '1D', '2D', 'Strips', 'Ambience']
 function dimension(p: StudioConfig) {
   return p.layers.some((l) =>
     ['wave', 'rainbow', 'aurora', 'ambient', 'audio', 'fire', 'ripple'].includes(l.effect),
@@ -263,6 +286,7 @@ export const Collection = memo(function Collection({
       const tags = ['Tất cả', dimension(p)]
       if (i >= 12 && i < 37) tags.push('Fans')
       if (p.layers.some((l) => l.target === 'cables')) tags.push('Cables')
+      if (p.layers.some((l) => l.path === 'relay')) tags.push('Relay')
       if (stars.includes(p.name)) tags.push('★')
       if (p.layers.some((l) => l.path === 'global')) tags.push('Strips')
       if (
@@ -288,7 +312,11 @@ export const Collection = memo(function Collection({
       <div className="fc-row">
         <strong>{current.name}</strong>
         <span>
-          {current.layers.some((l) => l.target === 'cables') ? '5 dải × 24 LED' : '24 LED / quạt'}
+          {current.layers.some((l) => l.path === 'relay')
+            ? 'Quạt → Dây · 24 LED'
+            : current.layers.some((l) => l.target === 'cables')
+              ? '5 dải × 24 LED'
+              : '24 LED / quạt'}
         </span>
         <select
           className="fc-end"

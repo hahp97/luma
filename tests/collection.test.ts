@@ -22,9 +22,9 @@ test('Collection metadata and effects survive export and strict import', () => {
     assert.throws(() => parsePack(data))
 })
 test('Four-second previews use the native engine for all built-in scenes', () => {
-  assert.equal(presets.length, 46)
-  assert.equal(new Set(presets.map((s) => s.name)).size, 46)
-  assert.equal(effectIds.length, 23)
+  assert.equal(presets.length, 53)
+  assert.equal(new Set(presets.map((s) => s.name)).size, 53)
+  assert.equal(effectIds.length, 25)
   for (const [i, p] of presets.entries()) {
     const rgb = renderSample(i, render)
     assert.equal(rgb.length, 24 * 480)

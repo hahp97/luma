@@ -2,7 +2,7 @@
 
 **A desktop lighting studio for addressable RGB layouts.** Build fans and power cable covers from individual lighting zones, arrange devices on a shared canvas, and animate the result with a Rust rendering engine.
 
-**Version 0.7.0-alpha.2 · Virtual devices only · Vietnamese interface**
+**Version 0.7.0-alpha.3 · Virtual devices only · Vietnamese interface**
 
 Luma runs locally. It does not enumerate USB devices, open serial ports, adjust physical fans, or communicate with vendor software. The Leopard profile models five virtual ports with 280 RGB addresses. Its behavior has not been verified on a physical controller.
 
@@ -30,19 +30,32 @@ After the first build, run `pnpm start` to open Designer or `pnpm start --app=st
 3. Open **Hub ảo** from Designer. Select **Chuyển sang chờ → Nhận quyền LED** to start an exclusive session with the emulator. Compare the incoming strips with your layout.
 4. Use **Nhả quyền** or close Monitor to end the session. Studio can continue playing in another open window.
 
+## Power cable covers · 0.7 alpha 3
 
-## Power cable covers · 0.7 alpha 2
+![Designer preview of a four-lane power cable cover](docs/cable-shape.png)
 
-![Designer preview of a four-lane power cable cover](docs/cable-builder.png)
+Open **Thiết bị → Dây nguồn** and choose a starting layout. The connector name is a label for the cable. It does not determine the LED count. Luma never accesses the graphics card.
 
-For a **VGA power cable cover**, select **Thiết bị → Dây nguồn → VGA 2×10**. This editable example models two independent ten-LED strips on the power cable. It does not access the graphics card. Together with the default 60-address cover and ten stock fans, it fills all 280 virtual addresses.
+| Template | Lanes × LEDs | Independent addresses |
+| --- | --- | --- |
+| Main 24p | 4 × 15 | 60 |
+| VGA 8p | 2 × 10 | 20 |
+| VGA 16p | 3 × 16 | 48 |
+
+With ten stock fans, the Main 24p and VGA 8p covers fill all 280 virtual addresses. Use **Chiều dài** to adjust the span. Choose **Uốn dây** to drag the two handles vertically or move them with the arrow keys. **Khôi phục đường cong** returns to the bend slider. Geometry changes preserve address order.
 
 1. In Designer, open **Thiết bị → Dây nguồn**. Set 1–12 lanes, 4–60 LEDs per lane, and the bend. The animated preview demonstrates a meteor trail. Switch to **LED View** to inspect address order.
 2. Choose forward or serpentine wiring for separately addressed lanes. Parallel wiring mirrors the first lane, so a 4 × 15 cover consumes 15 addresses instead of 60. The phase offset applies only to independent lanes.
 3. Choose **Thêm vào sơ đồ**. A cover must fit on one virtual port. If the layout shows a warning, assign a free range in **Tín hiệu**. The default 60-address cover fits the stock layout.
-4. Open **Studio → Fan Collection → Cables**. Apply **Meteor Rain**, **Ember Comet**, **Ion Express**, or **Prism Stream**. Switching cable presets replaces the cable preset layer and keeps the rest of the scene. You can also target individual lanes or LEDs.
+4. Open **Studio → Fan Collection → Cables**. Apply **Meteor Rain**, **Ember Comet**, **Ion Express**, **Prism Stream**, **Stardust**, **Electric Current**, **Twin Surge**, or **Waterfall**. Switching cable presets replaces the cable preset layer and keeps the rest of the scene. You can also target individual lanes or LEDs.
 
 ![Meteor Rain layered over a ten-fan virtual layout in Studio](docs/cable-studio.png)
+
+### Fan-to-cable effects
+
+![Relay effect preview in Studio](docs/relay.png)
+
+Open **Studio → Fan Collection → Relay** to try **Relay Comet**, **Return Pulse**, or **Circuit Storm**. These are full scenes. To keep your existing layers, set **Đường chạy → Quạt → Dây nguồn** on a path-based effect such as Meteor. The route visits selected fan addresses first, then selected cable addresses. Each group follows port and address order. Turn the direction to 180° to reverse the motion. With only one group present, the effect runs on that group alone.
 
 In Monitor, **Kiểm tra giao thức** runs seven checks on disposable receivers. These cover packet fixtures, invalid input, both ownership orders, the 24 FPS limit, duplicate suppression, and timeout recovery. Passing these checks validates the emulator only. Hardware timing, wiring and vendor lock behavior remain unverified.
 
@@ -88,7 +101,7 @@ In Monitor, claim **A** and **B** separately. Both receivers mirror the same fiv
 | Workspace | Purpose |
 | --- | --- |
 | Designer | Create reusable fan templates, map zones, and position devices on the Field canvas. |
-| Studio | Browse 46 presets, compose up to 16 layers from 23 effects, and preview simulated PC power events. |
+| Studio | Browse 53 presets, compose up to 16 layers from 25 effects, and preview simulated PC power events. |
 | Monitor | Inspect RGB frames, traffic, dropped updates, and connection state. Simulate an occupied port, bad packet, timeout, or disconnect. |
 | RGB | Assign colors directly to virtual ports and individual LEDs. |
 | Fan | Explore independent, shared, and first-channel PWM models. The values are simulated duty cycles. |
@@ -134,7 +147,7 @@ The emulator accepts a 34-byte layout followed by 849-byte RGB frames. It has no
 | `pnpm test` | Run Rust and Node tests after building |
 | `pnpm smoke` | Exercise seven hidden Electron windows using isolated storage |
 | `pnpm verify` | Run type checks, build, tests, and smoke checks |
-| `pnpm bench` | Measure worker throughput, frame intervals, process memory, and CPU usage |
+| `pnpm bench` | Measure worker throughput, frame intervals, process memory, CPU usage, and virtual bandwidth limits at 8–64 KiB/s |
 
 Close running Luma windows before rebuilding on Windows so the native module can be replaced. User data lives in `.cache/local`. Smoke tests use `.cache/smoke` and write screenshots to `.cache/checks`.
 

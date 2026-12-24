@@ -62,6 +62,7 @@ struct Layer<'a> {
     width: f64,
     scale: f64,
     global_path: bool,
+    relay: Option<f64>,
     mask: &'a [f64],
 }
 
@@ -113,7 +114,7 @@ fn layer(raw: &[f64], seconds: f64) -> Result<Layer<'_>, String> {
     let [effect, a, b, speed, angle, opacity, blend, width, scale, path, mask @ ..] = raw else {
         unreachable!("effect layers contain a fixed header");
     };
-    if !integer(*effect, 22.0)
+    if !integer(*effect, 24.0)
         || !integer(*a, RGB24)
         || !integer(*b, RGB24)
         || !range(*speed, 0.1, 5.0)
@@ -122,8 +123,15 @@ fn layer(raw: &[f64], seconds: f64) -> Result<Layer<'_>, String> {
         || !integer(*blend, 2.0)
         || !range(*width, 0.02, 1.0)
         || !range(*scale, 0.25, 10.0)
-        || !integer(*path, 1.0)
-        || mask.iter().any(|&value| !integer(value, 1.0))
+        || !integer(*path, 2.0)
+        // A relay entry is zero for excluded LEDs, otherwise 1 + normalized route position.
+        || mask.iter().any(|&value| {
+            if *path == 2.0 {
+                value != 0.0 && !range(value, 1.0, 2.0)
+            } else {
+                !integer(value, 1.0)
+            }
+        })
     {
         return Err("invalid effect layer".into());
     }
@@ -141,6 +149,7 @@ fn layer(raw: &[f64], seconds: f64) -> Result<Layer<'_>, String> {
         width: *width,
         scale: *scale,
         global_path: *path == 1.0,
+        relay: (*path == 2.0).then_some(0.0),
         mask,
     })
 }
@@ -151,7 +160,9 @@ impl Layer<'_> {
         let y = point.y - 0.5;
         let along = x * self.cos + y * self.sin;
         let across = -x * self.sin + y * self.cos;
-        let position = if self.global_path {
+        let position = if let Some(p) = self.relay {
+            p
+        } else if self.global_path {
             point.global
         } else {
             point.local
@@ -263,6 +274,24 @@ impl Layer<'_> {
                 self.b.dim(0.12).mix(self.a, if tail<self.width {1.0} else {0.0})
             }
             22 => self.b.mix(self.a,pulse(path*self.scale*3.0-time).powf(1.0/self.width)),
+            23 => {
+                // Seed each burst by its cycle, so scrubbing recreates the same shower.
+                let mut color = self.b.dim(0.035);
+                for i in 0..3 {
+                    let t = time * (0.7 + 0.17 * i as f64) + 0.33 * i as f64;
+                    let seed = ((t.floor() + i as f64 * 71.0) * 12.9898).sin() * 43758.5453;
+                    let tail = (t + seed.fract() - path * self.scale).rem_euclid(1.0);
+                    let brightness = (1.0 - smooth(tail / self.width)) * (std::f64::consts::PI * t.fract()).sin();
+                    color = color.mix(self.a.mix(self.b, seed.fract().abs()), brightness);
+                }
+                color
+            }
+            24 => {
+                let back = (time + path * self.scale).rem_euclid(1.0);
+                self.a.dim(0.04)
+                    .mix(self.a, 1.0 - smooth((1.0 - phase).rem_euclid(1.0) / self.width))
+                    .mix(self.b, 1.0 - smooth(back / self.width))
+            }
             _ => unreachable!("validated effect id"),
         }
     }
@@ -336,9 +365,12 @@ pub fn render_timed(
                 layers
                     .iter()
                     .enumerate()
-                    .filter(|(_, layer)| layer.mask[index] == 1.0)
+                    .filter(|(_, layer)| layer.mask[index] > 0.0)
                     .map(|(i, layer)| {
                         let mut current = *layer;
+                        if current.relay.is_some() {
+                            current.relay = Some(layer.mask[index] - 1.0);
+                        }
                         if !controls.is_empty() {
                             let offset = (i * count + index) * 4;
                             current.time = controls[offset];
@@ -430,7 +462,7 @@ mod tests {
 
     #[test]
     fn animations_are_deterministic_and_vary_with_time() {
-        for effect in 1..=22 {
+        for effect in 1..=24 {
             let layer = basic(effect, 0xc8ff30, 0x1000d0);
             let first = frame(&layer, 0.25);
             assert_eq!(first, frame(&layer, 0.25), "effect {effect}");

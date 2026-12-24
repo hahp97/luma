@@ -94,7 +94,7 @@ export function Face({ template, led, color, side = false, back, active, onDot, 
               </g>
             )
           })}
-          {[0, 95].map((x) => (
+          {[points[0].x - 6, points[leds - 1].x + 1].map((x) => (
             <g key={x}>
               <rect
                 x={x}

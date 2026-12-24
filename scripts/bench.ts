@@ -1,6 +1,7 @@
 import { defaultRate } from '../packages/device-sdk/src/manager'
 import { Player } from '../services/runtime/src/player'
 import { compile, capacities } from '../packages/device-sdk/src/compile'
+import { DeviceManager } from '../services/runtime/src/deviceManager'
 import { makeLayer } from '../packages/device-sdk/src/studio'
 import { fileURLToPath } from 'node:url'
 import { setTimeout as sleep } from 'node:timers/promises'
@@ -13,7 +14,7 @@ const points = capacities.flatMap((n, port) =>
     y: port / 5,
     local: (index % 20) / 20,
     ink: -1,
-    targets: [],
+    targets: (port === 2 && index >= 60) || port === 3 ? ['cables'] : [],
   })),
 )
 const seconds = Number(process.argv[2] ?? 60)
@@ -23,10 +24,12 @@ for (const n of [1, 4]) {
   const result = compile(points, {
     name: 'Bench',
     duration: 20,
-    layers: [makeLayer('wave'), makeLayer('aurora'), makeLayer('chase'), makeLayer('meteor')].slice(
-      0,
-      n,
-    ),
+    layers: [
+      { ...makeLayer('meteor'), path: 'relay' as const },
+      makeLayer('aurora'),
+      { ...makeLayer('counter'), target: 'cables' },
+      { ...makeLayer('shower'), path: 'relay' as const },
+    ].slice(0, n),
   })
   const samples: number[] = []
   const player = new Player(
@@ -69,4 +72,40 @@ for (const n of [1, 4]) {
   } finally {
     player.close()
   }
+}
+
+// Repeat the same simulated ten seconds at different link capacities.
+for (const bandwidth of [8, 16, 32, 64]) {
+  const hub = new DeviceManager()
+  hub.command({ op: 'manager', action: 'bandwidth', value: bandwidth }, 0)
+  hub.command({ op: 'manager', action: 'standby' }, 0)
+  hub.command({ op: 'manager', action: 'claim' }, 0)
+  let frame = 0
+  for (let ms = 0; ms < 10000; ms++) {
+    if (ms >= (frame * 1000) / defaultRate) {
+      frame++
+      hub.offer(
+        capacities.map((n) => Array<number>(n).fill(frame)),
+        ms,
+      )
+    } else hub.advance(ms)
+  }
+  const { frames, replaced } = hub.status(10000)
+  hub.command({ op: 'manager', action: 'plug', value: false }, 10000)
+  hub.command({ op: 'manager', action: 'plug', value: true }, 10100)
+  hub.command({ op: 'manager', action: 'vendor', value: true }, 10101)
+  hub.command({ op: 'manager', action: 'claim' }, 10102)
+  hub.advance(11000)
+  const status = hub.status(11000)
+  if (status.owner !== 'vendor' || status.received !== null)
+    throw Error('Unexpected reclaim or stale frame')
+  console.log(
+    JSON.stringify({
+      simulatedKiBps: bandwidth,
+      deliveredFps: frames / 10,
+      replaced,
+      reconnectOwner: status.owner,
+    }),
+  )
+  hub.close()
 }

@@ -23,6 +23,8 @@ export const effectNames = {
   tunnel: 'Đường hầm',
   edge: 'Chạy viền',
   rotor: 'Cánh quạt',
+  shower: 'Mưa sao băng',
+  counter: 'Đuổi ngược chiều',
 }
 export type Effect = keyof typeof effectNames
 export const effectIds = Object.keys(effectNames) as Effect[]
@@ -40,7 +42,7 @@ export type Layer = {
   blend: 'normal' | 'add' | 'screen'
   width: number
   scale: number
-  path: 'fan' | 'global'
+  path: 'fan' | 'global' | 'relay'
   target: string
   enabled: boolean
   solo: boolean
@@ -365,6 +367,23 @@ export const presets = [
     { target: 'cables', width: 0.7, direction: 180, speed: 1.4 },
   ]),
   preset('Ion Express', ['chase', '#42ffec', '#15102e', { target: 'cables', scale: 2, width: 0.35 }]),
+  preset('Stardust', ['shower', '#f5fdff', '#9171ff', { target: 'cables', width: 0.38, speed: 0.85 }]),
+  preset('Electric Current', [
+    'chase',
+    '#9fffff',
+    '#1229a3',
+    { target: 'cables', width: 0.38, scale: 2, speed: 1.35 },
+  ]),
+  preset('Twin Surge', ['counter', '#ff4f98', '#53eaff', { target: 'cables', width: 0.4, speed: 0.65 }]),
+  preset('Waterfall', ['tunnel', '#dcfbff', '#0062fa', { target: 'cables', width: 0.48, speed: 0.88 }]),
+  preset('Relay Comet', ['meteor', '#dbfffa', '#2a0cbf', { path: 'relay', speed: 0.35, width: 0.24 }]),
+  preset('Return Pulse', [
+    'chase',
+    '#ffad78',
+    '#450044',
+    { path: 'relay', direction: 180, width: 0.23, speed: 0.45 },
+  ]),
+  preset('Circuit Storm', ['shower', '#ffffff', '#26adff', { path: 'relay', width: 0.28, speed: 0.52 }]),
   preset('Prism Stream', ['rainbow', '#56fcea', '#ca49ff', { target: 'cables', speed: 0.65 }]),
 ]
 function valid(ok: unknown): asserts ok {
@@ -390,7 +409,7 @@ export function parseConfig(input: unknown): StudioConfig {
       typeof l.enabled === 'boolean' &&
         typeof l.solo === 'boolean' &&
         ['normal', 'add', 'screen'].includes(l.blend) &&
-        ['fan', 'global'].includes(l.path),
+        ['fan', 'global', 'relay'].includes(l.path),
     )
     valid(
       typeof l.target === 'string' &&

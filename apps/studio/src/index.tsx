@@ -1051,11 +1051,13 @@ export default function Studio({ scene, led, device, notify }: Props) {
             <label>
               Đường chạy
               <select
+                aria-label="Đường chạy"
                 value={layer.path}
                 onChange={(e) => patch({ path: e.target.value as Layer['path'] })}
               >
                 <option value="fan">Từng thiết bị</option>
                 <option value="global">Toàn dải LED</option>
+                <option value="relay">Quạt → Dây nguồn</option>
               </select>
             </label>
             <label className="st-color">
