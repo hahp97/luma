@@ -40,8 +40,12 @@ export async function checkStudio(w: BrowserWindow, dir: string, monitor: Browse
   await capture(w, dir, 'fan-collection')
   await click('Tạm dừng mẫu')
   await click('Phát mẫu')
+  await click('Cables')
+  await until("document.querySelectorAll('.fc-tile').length===4")
+  await click('Meteor Rain')
+  await capture(w, dir, 'cable-presets')
   await click('Tất cả')
-  await until("document.querySelectorAll('.fc-tile').length===42")
+  await until("document.querySelectorAll('.fc-tile').length===46")
   await click('Rotor')
   await click('Áp dụng')
   await status("s.studio.config.name==='Rotor' && s.studio.playing && s.manager.rate===24")
@@ -69,6 +73,34 @@ export async function checkStudio(w: BrowserWindow, dir: string, monitor: Browse
     "s.manager.owner==='luma' && s.manager.fps>0 && s.manager.fps<=24 && s.manager.received[1].some(Boolean)",
   )
   await capture(monitor, dir, 'hub-live')
+  const inspect = (js: string) => monitor.webContents.executeJavaScript(js)
+  await inspect(
+    "Array.from(document.querySelectorAll('.lab button')).find(b=>b.textContent==='Packet Lab').click()",
+  )
+  await wait(500)
+  await inspect("document.querySelectorAll('.pk-rows button')[85].click()")
+  await wait(120)
+  if (
+    !(await inspect(
+      "document.querySelectorAll('.pk-rows button').length===280&&document.querySelectorAll('.pk-detail .selected').length===3&&document.querySelector('.pk-detail').textContent.includes('263')",
+    ))
+  )
+    throw Error('RGB offset failed')
+  await capture(monitor, dir, 'packet-lab')
+  await inspect(
+    `(async()=>{const r=await window.luma.recording(0),el=document.querySelector('.packets input[type=file]'),dt=new DataTransfer();dt.items.add(new File([JSON.stringify(r)],'test.json'));el.files=dt.files;el.dispatchEvent(new Event('change',{bubbles:true}))})()`,
+  )
+  await wait(180)
+  await inspect("document.querySelector('.pk-controls button').click()")
+  await wait(300)
+  if (
+    !(await inspect(
+      "document.querySelector('.pk-source span').textContent.includes('test.json')&&Number(document.querySelector('.pk-controls input').value)>0",
+    ))
+  )
+    throw Error('Replay failed')
+  await inspect("document.querySelector('.pk-top button:last-child').click()")
+  console.log('Offline capture, LED offsets, file import and playback OK')
   monitor.close()
   await status("s.manager.owner==='none' && s.manager.mode==='simulation' && s.studio.playing")
   await click('Tín hiệu')

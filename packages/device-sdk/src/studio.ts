@@ -357,6 +357,15 @@ export const presets = [
   preset('Pacific', ['wave', '#041948', '#0de8ab', { direction: 65, scale: 2, speed: 0.25 }]),
   preset('Velvet Sky', ['aurora', '#ff3568', '#28106d', { scale: 2, speed: 0.5 }]),
   preset('Polar Express', ['sequential', '#adf0ff', '#2030ab', { path: 'global', scale: 3 }]),
+  preset('Meteor Rain', ['meteor', '#edfdff', '#7352ff', { target: 'cables', width: 0.55 }]),
+  preset('Ember Comet', [
+    'meteor',
+    '#fff4ba',
+    '#ff3812',
+    { target: 'cables', width: 0.7, direction: 180, speed: 1.4 },
+  ]),
+  preset('Ion Express', ['chase', '#42ffec', '#15102e', { target: 'cables', scale: 2, width: 0.35 }]),
+  preset('Prism Stream', ['rainbow', '#56fcea', '#ca49ff', { target: 'cables', speed: 0.65 }]),
 ]
 function valid(ok: unknown): asserts ok {
   if (!ok) throw Error('Cấu hình Studio không hợp lệ.')
@@ -385,7 +394,7 @@ export function parseConfig(input: unknown): StudioConfig {
     )
     valid(
       typeof l.target === 'string' &&
-        /^(all|(fan|group|zone):[a-zA-Z0-9_-]{1,80}|part:[a-zA-Z0-9_-]{1,80}:[a-zA-Z0-9_-]{1,48}|led:[a-zA-Z0-9_-]{1,80}:\d{1,4})$/.test(
+        /^(all|cables|(fan|group|zone):[a-zA-Z0-9_-]{1,80}|part:[a-zA-Z0-9_-]{1,80}:[a-zA-Z0-9_-]{1,48}|led:[a-zA-Z0-9_-]{1,80}:\d{1,4})$/.test(
           l.target,
         ),
     )

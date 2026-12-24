@@ -237,7 +237,7 @@ export function Field({
     pick(list.map((f) => f.id))
     notify(
       out.fans.slice(-list.length).some((f) => f.port < 0)
-        ? 'Đã nhân bản · Có quạt chưa gán cổng'
+        ? 'Đã nhân bản · Có thiết bị chưa gán cổng'
         : 'Đã nhân bản và cấp địa chỉ riêng',
     )
   }
@@ -469,9 +469,9 @@ export function Field({
   const name =
     (chosen.length > 1 && group && labels[group]) ||
     (chosen.length === 1
-      ? 'Quạt ' + pad(fans.indexOf(first) + 1)
+      ? (model(scene, first).cable ? 'Dây nguồn ' : 'Quạt ') + pad(fans.indexOf(first) + 1)
       : chosen.length
-        ? 'Nhóm quạt'
+        ? 'Nhóm thiết bị'
         : 'Toàn cảnh')
   const rulerStep = scale < 0.4 ? 500 : scale > 1.2 ? 100 : 200
   function ruler(vertical = false) {
@@ -685,7 +685,7 @@ export function Field({
           {b && first ? (
             <>
               <div className="line subline">
-                <span>{chosen.length} quạt đã chọn</span>
+                <span>{chosen.length} thiết bị đã chọn</span>
                 <button onClick={() => duplicate()}>
                   <Copy />
                   Nhân bản

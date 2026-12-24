@@ -15,7 +15,12 @@ const same = (a: number[][] | null, b: number[][]) =>
   a.length === b.length &&
   a.every((row, i) => row.length === b[i].length && row.every((v, j) => v === b[i][j]))
 const hex = (n: number) => n.toString(16).padStart(2, '0').toUpperCase()
+import { History } from '../../../packages/device-sdk/src/recording'
 export class DeviceManager {
+  private readonly history = new History()
+  recording(hub: 'A' | 'B') {
+    return this.history.snapshot(hub)
+  }
   private readonly hub = new LeopardEmulator()
   private mode: LinkMode = 'simulation'
   private rate: Rate = defaultRate
@@ -81,6 +86,7 @@ export class DeviceManager {
   }
   private transmit(packet: Uint8Array, now: number) {
     this.hub.receive(packet)
+    this.history.append(packet, now)
     this.bytes += packet.length
     if (packet.length === 34) {
       this.record('layout', 'Bố trí · 60 / 20 / 120 / 20 / 60', packet)

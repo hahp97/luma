@@ -1,4 +1,4 @@
-# Kiến trúc Luma 0.6.0
+# Kiến trúc Luma 0.7.0-alpha.2
 
 ## Luồng dữ liệu
 
@@ -58,6 +58,19 @@ Mỗi lớp có thể lưu một track với tối đa 32 mốc. Vị trí mốc
 
 Hai DeviceManager nhận cùng khung sau khi chỉnh độ sáng. Mỗi bên có bộ giới hạn FPS, bộ nhận, trạng thái kết nối và nhật ký riêng. Bộ hẹn giờ chọn hạn gần nhất của cả hai. Gói RGB đang truyền có thời gian chờ bằng độ trễ cộng thời gian truyền 849 byte. Khi mất kết nối, bộ quản lý hủy cả gói đang truyền lẫn khung đang chờ của hub đó.
 
+## Packet Lab
+
+Mỗi DeviceManager lưu gói bố trí và tối đa 240 gói RGB gần nhất đã được bộ mô phỏng chấp nhận. Lịch sử độc lập với nhật ký sự kiện. Nhả quyền vẫn giữ bản ghi trong bộ nhớ để xem lại. Nhận quyền lần tiếp theo bắt đầu bản ghi mới. Chỉ Monitor được đọc bản chụp qua IPC.
+
+Định dạng luma.leopard phiên bản 1 lưu mã hub A hoặc B, gói bố trí dạng hex và danh sách khung gồm ms và hex. Thời gian tính từ khung đầu tiên còn lưu, tính bằng mili giây và không giảm. Bộ nhập từ chối toàn bộ tệp nếu một khung sai. Bộ nhận dùng để kiểm tra tệp không chia sẻ trạng thái với hub A hay B.
+
 ## Đo hiệu năng
 
 Sau khi build, chạy `.\luma.cmd bench` hoặc `pnpm bench`. Mỗi lượt đo 60 giây sau 1 giây làm nóng, với 280 địa chỉ, một lớp và bốn lớp. Script ghi số khung trả về từ worker, FPS trung bình, khoảng cách khung p95, số khoảng dài hơn 1,5 lần chu kỳ mục tiêu (62,5 ms ở 24 FPS) và mức CPU của tiến trình quy đổi theo một lõi. Đây là phép đo trước khâu vẽ giao diện. Cửa sổ có thể nhận ít khung hơn do giới hạn cập nhật, thu nhỏ hoặc chi phí vẽ.
+
+## Cover dây nguồn và kiểm tra mô phỏng
+
+- Mẫu có thuộc tính `cable` dùng chung hệ tọa độ với quạt. Mỗi dải là một đường cong có mã `wire-i`. Khi nhập JSON, Luma dựng lại mẫu và kiểm tra hình học, thứ tự và liên kết trước khi chấp nhận.
+- Với dây zíc zắc, dải lẻ theo chỉ số từ 0 đảo địa chỉ. Pha hiệu ứng theo vị trí hình học để sao băng vẫn chạy cùng chiều trên từng dải. Chế độ song song dùng địa chỉ của dải đầu và bỏ lệch pha.
+- Mỗi cover chiếm một khoảng liên tục trên một cổng ảo. Đích `cables` bao gồm các địa chỉ đã gán cho dây. Mẫu trong bộ Cables thêm một lớp vào cảnh đang chỉnh. Chọn mẫu khác thay lớp mẫu dây và giữ các lớp còn lại.
+- `virtual:preflight` chỉ nhận yêu cầu từ Monitor. Mỗi lần chạy tạo bộ giả lập và phiên riêng với mốc thời gian nhân tạo. Hai phiên đang mở và bản ghi của chúng không tham gia. Kết quả chỉ đánh giá quy tắc của mô phỏng.

@@ -5,10 +5,20 @@ import { hex } from '../../../packages/ui/src'
 import './collection.css'
 
 const color = (s: Uint32Array, j: number, i: number) => hex(s[(j % 480) * 24 + i])
-function draw(c: CanvasRenderingContext2D, s: Uint32Array, j: number) {
+function draw(c: CanvasRenderingContext2D, s: Uint32Array, j: number, cable = false) {
   c.save()
   c.translate(184, 184)
   c.clearRect(-184, -184, 368, 368)
+  if (cable) {
+    for (let lane = 0; lane < 5; lane++)
+      for (let i = 0; i < 24; i++) {
+        c.fillStyle = c.shadowColor = color(s, j, (i + 3 * lane) % 24)
+        c.shadowBlur = 14
+        c.fillRect(i * 14 - 168, lane * 20 - 34 - 48 * Math.sin((Math.PI * i) / 23), 14, 15)
+      }
+    c.restore()
+    return
+  }
   c.beginPath()
   c.roundRect(-159, -159, 318, 318, 41)
   c.fillStyle = '#151721'
@@ -159,7 +169,12 @@ function Compare({ id, rate, playing }: { id: number; rate: number; playing: boo
             const f = i ? rate : 24,
               j = Math.floor(time.current * f) * (120 / f)
             if (previous[i] !== j) {
-              draw(c, s, j)
+              draw(
+                c,
+                s,
+                j,
+                presets[id].layers.some((l) => l.target === 'cables'),
+              )
               previous[i] = j
             }
           })
@@ -197,7 +212,7 @@ function favorites(): string[] {
   } catch {}
   return []
 }
-const filters = ['Fans', 'Tất cả', '★', '1D', '2D', 'Strips', 'Ambience']
+const filters = ['Fans', 'Cables', 'Tất cả', '★', '1D', '2D', 'Strips', 'Ambience']
 function dimension(p: StudioConfig) {
   return p.layers.some((l) =>
     ['wave', 'rainbow', 'aurora', 'ambient', 'audio', 'fire', 'ripple'].includes(l.effect),
@@ -247,6 +262,7 @@ export const Collection = memo(function Collection({
     .filter(({ p, i }) => {
       const tags = ['Tất cả', dimension(p)]
       if (i >= 12 && i < 37) tags.push('Fans')
+      if (p.layers.some((l) => l.target === 'cables')) tags.push('Cables')
       if (stars.includes(p.name)) tags.push('★')
       if (p.layers.some((l) => l.path === 'global')) tags.push('Strips')
       if (
@@ -271,7 +287,9 @@ export const Collection = memo(function Collection({
       <Compare id={selected} rate={rate} playing={playing} />
       <div className="fc-row">
         <strong>{current.name}</strong>
-        <span>24 LED / quạt</span>
+        <span>
+          {current.layers.some((l) => l.target === 'cables') ? '5 dải × 24 LED' : '24 LED / quạt'}
+        </span>
         <select
           className="fc-end"
           aria-label="FPS so sánh"

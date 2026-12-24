@@ -54,7 +54,7 @@ dependencies = [
 
 [[package]]
 name = "luma-bindings"
-version = "0.6.0"
+version = "0.7.0-alpha.2"
 dependencies = [
  "luma-core",
  "napi",
@@ -64,7 +64,7 @@ dependencies = [
 
 [[package]]
 name = "luma-core"
-version = "0.6.0"
+version = "0.7.0-alpha.2"
 
 [[package]]
 name = "memchr"

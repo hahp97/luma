@@ -115,12 +115,15 @@ function targetOptions(scene: Scene) {
 
   scene.fans.forEach((fan, i) => {
     if (fan.port < 0) return
-    fans.push({ value: 'fan:' + fan.id, label: 'Quạt ' + (i + 1) + ' · ' + model(scene, fan).name })
+    fans.push({
+      value: 'fan:' + fan.id,
+      label: (model(scene, fan).cable ? 'Dây ' : 'Quạt ') + (i + 1) + ' · ' + model(scene, fan).name,
+    })
     if (fan.group) groups.set(fan.group, (groups.get(fan.group) ?? 0) + 1)
     const template = model(scene, fan)
     leds[fan.id] = Array.from({ length: count(template) }, (_, n) => ({
       value: 'led:' + fan.id + ':' + n,
-      label: 'Quạt ' + (i + 1) + ' · LED ' + (n + 1),
+      label: (model(scene, fan).cable ? 'Dây ' : 'Quạt ') + (i + 1) + ' · LED ' + (n + 1),
     }))
     for (const dot of dots(template)) {
       const address = fan.port + ':' + channel(scene, fan, dot.address)
@@ -133,7 +136,10 @@ function targetOptions(scene: Scene) {
       const zoneSet = zoneChannels.get(dot.z.id) ?? new Set<string>()
       zoneSet.add(address)
       zoneChannels.set(dot.z.id, zoneSet)
-      parts.set('part:' + fan.id + ':' + dot.z.id, 'Quạt ' + (i + 1) + ' · ' + label(dot.z))
+      parts.set(
+        'part:' + fan.id + ':' + dot.z.id,
+        (template.cable ? 'Dây ' : 'Quạt ') + (i + 1) + ' · ' + label(dot.z),
+      )
       zones.set(dot.z.id, label(dot.z))
     }
   })
@@ -149,6 +155,7 @@ function targetOptions(scene: Scene) {
     'all',
     ...[...fans, ...groupItems, ...zoneItems, ...partItems, ...ledItems].map((x) => x.value),
   ])
+  if (scene.fans.some((f) => f.port >= 0 && model(scene, f).cable)) all.add('cables')
   function shared(target: string) {
     const [type, id, index] = target.split(':')
     if (type === 'all') return false
@@ -391,6 +398,33 @@ export default function Studio({ scene, led, device, notify }: Props) {
     const list = [next, ...scenes.filter((s) => s.id !== next.id)]
     if (putSaved(list)) notify('Đã lưu cảnh ' + config.name)
   }
+  function loadPreset(next: StudioConfig) {
+    if (next.layers.length !== 1 || next.layers[0].target !== 'cables') return load(next)
+    if (!targets.all.has('cables')) {
+      notify('Thêm dây nguồn vào sơ đồ và gán cổng ảo trước khi áp dụng.')
+      return
+    }
+    const prior = config.layers.find(
+      (l) =>
+        l.target === 'cables' &&
+        presets.some((p) => p.name === l.name && p.layers[0].target === 'cables'),
+    )
+    if (!prior && config.layers.length >= 16) {
+      notify('Cảnh đã đủ 16 lớp. Hãy bỏ một lớp trước khi thêm hiệu ứng dây nguồn.')
+      return
+    }
+    const cableLayer = {
+      ...next.layers[0],
+      name: next.name,
+      id: prior?.id ?? crypto.randomUUID(),
+      solo: prior?.solo ?? false,
+    }
+    select(cableLayer.id)
+    void apply(
+      { ...config, layers: [...config.layers.filter((l) => l.id !== prior?.id), cableLayer] },
+      true,
+    )
+  }
   function load(next: StudioConfig, playback = true) {
     openLibrary(false)
     if (next.layers.some((l) => !targets.all.has(l.target))) {
@@ -459,7 +493,7 @@ export default function Studio({ scene, led, device, notify }: Props) {
                   value={presets.findIndex((p) => p.name === config.name)}
                   onChange={(e) => {
                     const next = presets[Number(e.target.value)]
-                    if (next) load(next)
+                    if (next) loadPreset(next)
                   }}
                 >
                   <option value={-1}>Chọn preset</option>
@@ -484,7 +518,7 @@ export default function Studio({ scene, led, device, notify }: Props) {
                       (config.name === preset.name ? ' selected' : '')
                     }
                     style={layerSwatch(swatch)}
-                    onClick={() => load(preset)}
+                    onClick={() => loadPreset(preset)}
                     aria-pressed={config.name === preset.name}
                   >
                     <span className="st-preset-art" />
@@ -513,6 +547,7 @@ export default function Studio({ scene, led, device, notify }: Props) {
           </div>
           {drawing.fans.map(({ fan, template, i, cx, cy }) => {
             const targeted =
+              (layer.target === 'cables' && template.cable) ||
               layer.target === 'fan:' + fan.id ||
               layer.target.startsWith('part:' + fan.id + ':') ||
               (!!fan.group && layer.target === 'group:' + fan.group) ||
@@ -534,9 +569,13 @@ export default function Studio({ scene, led, device, notify }: Props) {
                 <button
                   className="st-fan-select"
                   type="button"
-                  aria-label={'Chọn quạt ' + (i + 1)}
+                  aria-label={(template.cable ? 'Chọn dây ' : 'Chọn quạt ') + (i + 1)}
                   disabled={fan.port < 0}
-                  title={fan.port < 0 ? 'Chưa gán cổng' : template.name + ' · Quạt ' + (i + 1)}
+                  title={
+                    fan.port < 0
+                      ? 'Chưa gán cổng'
+                      : template.name + (template.cable ? ' · Dây ' : ' · Quạt ') + (i + 1)
+                  }
                   onClick={() => patch({ target: 'fan:' + fan.id })}
                 />
                 <Face
@@ -640,7 +679,7 @@ export default function Studio({ scene, led, device, notify }: Props) {
             close={() => showCollection(false)}
             apply={(p) => {
               showCollection(false)
-              load(p)
+              loadPreset(p)
             }}
           />
         )}
@@ -972,6 +1011,7 @@ export default function Studio({ scene, led, device, notify }: Props) {
                   <option value={layer.target}>Vùng đích không tồn tại</option>
                 )}
                 <option value="all">Toàn bộ Field</option>
+                {targets.all.has('cables') && <option value="cables">Tất cả dây nguồn</option>}
                 {(
                   [
                     ['Nhóm', targets.groupItems],
@@ -1014,7 +1054,7 @@ export default function Studio({ scene, led, device, notify }: Props) {
                 value={layer.path}
                 onChange={(e) => patch({ path: e.target.value as Layer['path'] })}
               >
-                <option value="fan">Từng quạt</option>
+                <option value="fan">Từng thiết bị</option>
                 <option value="global">Toàn dải LED</option>
               </select>
             </label>

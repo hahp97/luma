@@ -1,6 +1,6 @@
 {
   "name": "@luma/monitor",
   "private": true,
-  "version": "0.6.0",
+  "version": "0.7.0-alpha.2",
   "type": "module"
 }

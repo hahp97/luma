@@ -1,4 +1,4 @@
-import { blank, sequence, uid, type Template, type Zone } from './model'
+import { cable, blank, sequence, uid, type Template, type Zone } from './model'
 
 export const maxFile = 512 * 1024
 function check(ok: unknown, reason: string): asserts ok {
@@ -65,6 +65,30 @@ export function readTemplate(raw: string): Template {
         'Thiếu vùng nguồn hoặc liên kết vòng.',
       )
   const t: Template = { id: uid(), name: name.trim(), zones: rows }
+  if (file.cable !== undefined) {
+    check(file.cable && !order, 'Cấu hình dây nguồn không hợp lệ.')
+    const expected = cable(file.cable, t.id, t.name)
+    check(
+      expected.zones.some((z) => z.on),
+      'Mẫu chưa có LED.',
+    )
+    check(
+      expected.zones.length === rows.length &&
+        expected.zones.every((z, i) => {
+          const r = rows[i]
+          return (
+            z.id === r.id &&
+            z.n === r.n &&
+            z.on === r.on &&
+            z.reverse === r.reverse &&
+            z.link === r.link &&
+            JSON.stringify(z.path) === JSON.stringify(r.path)
+          )
+        }),
+      'Sơ đồ LED không khớp cấu hình.',
+    )
+    return expected
+  }
   if (file.blades !== undefined) {
     check(Number.isInteger(file.blades) && file.blades >= 5 && file.blades <= 13, 'Số cánh không hợp lệ')
     t.blades = file.blades
@@ -94,6 +118,8 @@ export function writeTemplate(t: Template) {
       format: 'luma.fan',
       version: 1,
       name: t.name,
+      cable: t.cable,
+
       blades: t.blades,
       frame: t.frame,
       core: t.core,

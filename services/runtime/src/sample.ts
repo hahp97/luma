@@ -11,7 +11,7 @@ const ring = Array.from({ length: 24 }, (_, index) => {
     y: 0.5 - 0.44 * Math.cos(t),
     ink: -1,
     local,
-    targets: [],
+    targets: ['cables'],
   }
 })
 // Shared time samples keep both sides aligned without changing live playback.

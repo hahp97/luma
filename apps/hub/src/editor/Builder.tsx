@@ -35,6 +35,10 @@ import {
   uid,
   clamp,
   type Kind,
+  cable,
+  gpuCable,
+  cablePhase,
+  type CableSpec,
   type Zone,
   type Template,
   type Point,
@@ -51,7 +55,135 @@ type Props = {
   add: (n: number, a: number, flip: boolean) => void
   newTemplate: () => void
 }
-export function Builder({ t, led, setT, add, newTemplate }: Props) {
+export function Builder(props: Props) {
+  return props.t.cable ? <CableBuilder {...props} /> : <FanBuilder {...props} />
+}
+
+function CableBuilder({ t, setT, led, add, newTemplate }: Props) {
+  const s = t.cable!
+  const [tick, time] = useState(0)
+  const [play, start] = useState(true)
+  useEffect(() => {
+    if (!play) return
+    const id = setInterval(() => time((v) => v + 1), 1000 / 24)
+    return () => clearInterval(id)
+  }, [play])
+  const update = (patch: Partial<CableSpec>) => setT(cable({ ...s, ...patch }, t.id, t.name))
+  const total = s.leds * (s.wiring === 'parallel' ? 1 : s.lanes)
+  return (
+    <>
+      <section className="desk builder">
+        <div className="builder-head line">
+          <label>
+            <input
+              aria-label="Tên mẫu"
+              maxLength={38}
+              value={t.name}
+              onChange={(e) => setT({ ...t, name: e.target.value })}
+            />
+            <PenLine />
+          </label>
+          <button onClick={() => start(!play)}>{play ? 'Tạm dừng' : 'Phát'} · Sao băng</button>
+        </div>
+        <div className="viewport gridpaper">
+          <div
+            className="fan-preview"
+            style={{ width: 'min(86%,76vh)', height: 'auto', aspectRatio: '1' }}
+          >
+            <Face
+              template={t}
+              led={led}
+              color={(d) => {
+                const u = (tick / 44 + 1 - cablePhase(s, d)) % 1
+                return (
+                  'hsl(' +
+                  (189 + 83 * Math.min(1, u * 2.5)) +
+                  ' 100% ' +
+                  (10 + 87 * Math.max(0, 1 - u * 2.2) ** 2) +
+                  '%)'
+                )
+              }}
+            />
+          </div>
+        </div>
+      </section>
+      <div className="inspector">
+        <div className="scroll">
+          <div className="line">
+            <h2>Dây nguồn</h2>
+            <button title="Dây nguồn VGA" onClick={() => setT(gpuCable())}>
+              VGA 2×10
+            </button>
+            <button title="Mẫu quạt mới" onClick={newTemplate}>
+              <Plus /> Quạt
+            </button>
+          </div>
+          <div style={{ display: 'grid', gap: 18, padding: '18px 0', fontSize: 13 }}>
+            {(
+              [
+                ['lanes', 'Số dải', 1, 12],
+                ['leds', 'LED mỗi dải', 4, 60],
+                ['bend', 'Độ cong', -25, 25],
+              ] as const
+            ).map(([key, title, min, max]) => (
+              <label key={key}>
+                <span className="line">
+                  {title}
+                  <b>{s[key]}</b>
+                </span>
+                <input
+                  style={{ width: '100%', accentColor: '#a282ff' }}
+                  type="range"
+                  min={min}
+                  max={max}
+                  value={s[key]}
+                  onChange={(e) => update({ [key]: +e.target.value })}
+                />
+              </label>
+            ))}
+            <select
+              aria-label="Cách nối dải"
+              value={s.wiring}
+              onChange={(e) => update({ wiring: e.target.value as CableSpec['wiring'] })}
+            >
+              <option value="forward">Nối tiếp · Cùng chiều</option>
+              <option value="snake">Nối tiếp · Zíc zắc</option>
+              <option value="parallel">Song song · Chung tín hiệu</option>
+            </select>
+            <label>
+              <input
+                type="checkbox"
+                checked={s.cascade && s.wiring !== 'parallel'}
+                disabled={s.wiring === 'parallel'}
+                onChange={(e) => update({ cascade: e.target.checked })}
+              />{' '}
+              Lệch pha giữa các dải
+            </label>
+            <div style={{ color: '#a8a6bd', lineHeight: 1.65 }}>
+              Bản xem thử · 24 FPS
+              <br />
+              Sau khi thêm, chọn Studio → Fan Collection → Cables để áp dụng hiệu ứng.{' '}
+              {s.wiring === 'parallel' ? 'Các dải lặp cùng màu từng LED.' : ''}
+            </div>
+          </div>
+        </div>
+        <div className="bottom">
+          <div className="line" style={{ color: total > 120 ? '#ff8491' : undefined }}>
+            {s.lanes * s.leds} LED · {total} địa chỉ {total > 120 ? '· Vượt 120' : ''}
+          </div>
+          <button
+            className="prime wide"
+            disabled={total > 120 || !t.name.trim()}
+            onClick={() => add(1, 0, false)}
+          >
+            Thêm vào sơ đồ <ArrowRight />
+          </button>
+        </div>
+      </div>
+    </>
+  )
+}
+function FanBuilder({ t, led, setT, add, newTemplate }: Props) {
   const [face, view] = useState(0),
     [angle, turn] = useState(0),
     [zoom, scale] = useState(1),
@@ -452,6 +584,10 @@ export function Builder({ t, led, setT, add, newTemplate }: Props) {
             <>
               <div className="line">
                 <h2>Vùng LED</h2>
+
+                <button title="Cover dây nguồn" onClick={() => setT(cable())}>
+                  Dây nguồn
+                </button>
                 <button title="Mẫu quạt mới" onClick={newTemplate}>
                   <Plus />
                 </button>

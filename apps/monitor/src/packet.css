@@ -1,0 +1,148 @@
+.lab dialog.packets {
+  width: min(820px, 94vw);
+  max-height: 92vh;
+  overflow: auto;
+  margin: auto;
+  padding: 21px;
+  background: #101018;
+  border: 1px solid #494257;
+  border-radius: 16px;
+  color: #f5f4ff;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.packets::backdrop {
+  background: #050610da;
+}
+.pk-top,
+.pk-source,
+.pk-source b,
+.pk-controls,
+.pk-detail > div,
+.pk-rows > div,
+.pk-rows > div > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.pk-top strong {
+  font-size: 21px;
+  letter-spacing: -0.6px;
+}
+.pk-top span,
+.pk-source span {
+  margin-right: auto;
+  color: #b7b4cc;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pk-source {
+  margin: 18px 0 12px;
+}
+.pk-source b {
+  white-space: nowrap;
+  color: var(--mint);
+  font-weight: 500;
+}
+.pk-info {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+.pk-info div,
+.pk-rows,
+.pk-detail {
+  background: #191924;
+  border: 1px solid #303044;
+  border-radius: 10px;
+  padding: 13px;
+}
+.pk-info strong {
+  display: block;
+  margin-top: 6px;
+  font-size: 17px;
+}
+.pk-controls {
+  margin: 14px 0;
+}
+.pk-controls input {
+  flex: 1;
+  accent-color: var(--violet);
+}
+.pk-controls output {
+  min-width: 144px;
+  text-align: right;
+}
+.pk-rows > div {
+  margin: 7px 0;
+  gap: 14px;
+}
+.pk-rows > div > div {
+  flex: 1;
+  gap: 1px;
+}
+.pk-rows small {
+  width: 54px;
+  text-align: right;
+}
+.lab .pk-rows button {
+  flex: 1;
+  min-width: 0;
+  min-height: 22px;
+  padding: 0;
+  border: none;
+  border-radius: 2px;
+}
+.lab .pk-rows button:is(:hover, [aria-pressed='true']) {
+  outline: 2px solid white;
+  outline-offset: 1px;
+  z-index: 1;
+}
+.pk-detail {
+  margin: 12px 0;
+}
+.pk-detail i {
+  width: 19px;
+  height: 19px;
+  border-radius: 5px;
+  border: 1px solid #ffffff35;
+}
+.pk-detail span {
+  margin-left: auto;
+  color: #bebad1;
+}
+.pk-detail code {
+  display: grid;
+  grid-template-columns: repeat(16, 1fr);
+  gap: 6px 0;
+  margin-top: 12px;
+}
+.pk-detail code span {
+  margin: 0;
+  text-align: center;
+  line-height: 1.8;
+}
+.pk-detail code span.selected {
+  background: #443264;
+  color: #eadcff;
+  border-radius: 4px;
+  font-weight: bold;
+}
+.packets details {
+  margin: 14px 0;
+  color: #c0bad4;
+}
+.packets summary {
+  cursor: pointer;
+  margin-bottom: 8px;
+}
+.packets p {
+  color: #ffce9a;
+  margin: 24px 0;
+}
+.packets code {
+  font:
+    13px/1.8 Consolas,
+    monospace;
+}

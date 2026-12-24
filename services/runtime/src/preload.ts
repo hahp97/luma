@@ -1,6 +1,8 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import type { Bridge, Snapshot } from '../../../packages/device-sdk/src/index'
 const api: Bridge = {
+  preflight: () => ipcRenderer.invoke('virtual:preflight'),
+  recording: (id) => ipcRenderer.invoke('virtual:recording', id),
   sample: (id) => ipcRenderer.invoke('virtual:sample', id),
   read: () => ipcRenderer.invoke('virtual:read'),
   send: (c) => ipcRenderer.invoke('virtual:send', c),

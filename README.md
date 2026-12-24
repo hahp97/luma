@@ -1,8 +1,8 @@
 # Luma
 
-**A desktop lighting studio for addressable RGB layouts.** Build a fan from individual lighting zones, arrange devices on a shared canvas, and animate the result with a Rust rendering engine.
+**A desktop lighting studio for addressable RGB layouts.** Build fans and power cable covers from individual lighting zones, arrange devices on a shared canvas, and animate the result with a Rust rendering engine.
 
-**Version 0.6.0 · Virtual devices only · Vietnamese interface**
+**Version 0.7.0-alpha.2 · Virtual devices only · Vietnamese interface**
 
 Luma runs locally. It does not enumerate USB devices, open serial ports, adjust physical fans, or communicate with vendor software. The Leopard profile models five virtual ports with 280 RGB addresses. Its behavior has not been verified on a physical controller.
 
@@ -30,7 +30,37 @@ After the first build, run `pnpm start` to open Designer or `pnpm start --app=st
 3. Open **Hub ảo** from Designer. Select **Chuyển sang chờ → Nhận quyền LED** to start an exclusive session with the emulator. Compare the incoming strips with your layout.
 4. Use **Nhả quyền** or close Monitor to end the session. Studio can continue playing in another open window.
 
-## What's new in 0.6
+
+## Power cable covers · 0.7 alpha 2
+
+![Designer preview of a four-lane power cable cover](docs/cable-builder.png)
+
+For a **VGA power cable cover**, select **Thiết bị → Dây nguồn → VGA 2×10**. This editable example models two independent ten-LED strips on the power cable. It does not access the graphics card. Together with the default 60-address cover and ten stock fans, it fills all 280 virtual addresses.
+
+1. In Designer, open **Thiết bị → Dây nguồn**. Set 1–12 lanes, 4–60 LEDs per lane, and the bend. The animated preview demonstrates a meteor trail. Switch to **LED View** to inspect address order.
+2. Choose forward or serpentine wiring for separately addressed lanes. Parallel wiring mirrors the first lane, so a 4 × 15 cover consumes 15 addresses instead of 60. The phase offset applies only to independent lanes.
+3. Choose **Thêm vào sơ đồ**. A cover must fit on one virtual port. If the layout shows a warning, assign a free range in **Tín hiệu**. The default 60-address cover fits the stock layout.
+4. Open **Studio → Fan Collection → Cables**. Apply **Meteor Rain**, **Ember Comet**, **Ion Express**, or **Prism Stream**. Switching cable presets replaces the cable preset layer and keeps the rest of the scene. You can also target individual lanes or LEDs.
+
+![Meteor Rain layered over a ten-fan virtual layout in Studio](docs/cable-studio.png)
+
+In Monitor, **Kiểm tra giao thức** runs seven checks on disposable receivers. These cover packet fixtures, invalid input, both ownership orders, the 24 FPS limit, duplicate suppression, and timeout recovery. Passing these checks validates the emulator only. Hardware timing, wiring and vendor lock behavior remain unverified.
+
+## Packet Lab · 0.7 alpha
+
+![Packet Lab highlighting the RGB bytes for LED 6 on port 3](docs/packet-lab.png)
+
+To try the inspector without a session, open **Monitor → Packet Lab → Nhập JSON** and load the [Chase Alt sample](docs/Chase-Alt.leopard.json).
+
+Play a scene and claim a virtual receiver in Monitor. Open **Packet Lab** to freeze a copy of the last 240 accepted frames on the selected hub. The live scene continues independently. Use the refresh button to take a new snapshot. A new claim starts a new recording on that receiver.
+
+- Scrub the timeline or replay it at the recorded cadence. Average FPS uses the intervals between accepted frames. A static scene may have just one frame.
+- Select an LED on any strip to highlight its three RGB bytes. LED labels start at 1 and byte offsets start at 0. The final byte is the XOR checksum.
+- Use **Xuất JSON** to save a snapshot or **Nhập JSON** to inspect a Luma capture up to 512 KiB. Imported packets are validated in an isolated emulator. Playback never writes to a running hub.
+
+This tool tests the simulated packet format. It cannot establish physical device compatibility, firmware behavior, or safe hardware timing.
+
+## Lighting Designer · 0.6
 
 **Fan Builder.** In **Thiết bị**, choose a square or circular frame, 5–13 blades, and a hub radius. The **Ảnh** option restores the fixed reference photo. These appearance settings travel with fan templates. Changing the shell preserves LED addresses. Drag fans in **Ánh sáng** to snap to nearby edges and centers. Hold Alt during a drag to bypass snapping.
 
@@ -58,7 +88,7 @@ In Monitor, claim **A** and **B** separately. Both receivers mirror the same fiv
 | Workspace | Purpose |
 | --- | --- |
 | Designer | Create reusable fan templates, map zones, and position devices on the Field canvas. |
-| Studio | Browse 42 presets, compose up to 16 layers from 23 effects, and preview simulated PC power events. |
+| Studio | Browse 46 presets, compose up to 16 layers from 23 effects, and preview simulated PC power events. |
 | Monitor | Inspect RGB frames, traffic, dropped updates, and connection state. Simulate an occupied port, bad packet, timeout, or disconnect. |
 | RGB | Assign colors directly to virtual ports and individual LEDs. |
 | Fan | Explore independent, shared, and first-channel PWM models. The values are simulated duty cycles. |

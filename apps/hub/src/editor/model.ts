@@ -19,7 +19,16 @@ export type Zone = {
   path?: Point[]
   link?: string
 }
+export type CableSpec = {
+  lanes: number
+  leds: number
+  bend: number
+  wiring: 'forward' | 'snake' | 'parallel'
+  cascade: boolean
+}
+
 export type Template = {
+  cable?: CableSpec
   blades?: number
   frame?: 'square' | 'round' | 'photo'
   core?: number
@@ -52,7 +61,10 @@ export type Scene = {
 export const ports = [60, 20, 120, 20, 60]
 export const uid = () => crypto.randomUUID().slice(0, 12)
 export const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v))
-export const label = (z: Zone) => kinds[z.kind] + (z.side >= 0 ? ' · ' + sides[z.side] : '')
+export const label = (z: Zone) =>
+  z.id.startsWith('wire-')
+    ? 'Dải ' + (Number(z.id.slice(5)) + 1)
+    : kinds[z.kind] + (z.side >= 0 ? ' · ' + sides[z.side] : '')
 export function blank(id = uid()): Template {
   const z = (kind: Kind, n: number, on = true, side = -1): Zone => ({
     id: kind + side,
@@ -74,6 +86,55 @@ export function blank(id = uid()): Template {
     ],
   }
 }
+export function cable(
+  spec: CableSpec = { lanes: 4, leds: 15, bend: -18, wiring: 'forward', cascade: true },
+  id = uid(),
+  name = 'Meteor · Cover',
+): Template {
+  const { lanes, leds, bend, wiring, cascade } = spec
+  if (
+    ![lanes, leds, bend].every(Number.isInteger) ||
+    lanes < 1 ||
+    lanes > 12 ||
+    leds < 4 ||
+    leds > 60 ||
+    Math.abs(bend) > 25 ||
+    !['forward', 'snake', 'parallel'].includes(wiring) ||
+    typeof cascade !== 'boolean'
+  )
+    throw Error('Cấu hình dây nguồn không hợp lệ.')
+  const t = blank(id)
+  for (const z of t.zones) z.on = false
+  for (let i = 0; i < lanes; i++) {
+    const path = Array.from({ length: 33 }, (_, j) => {
+      const u = j / 32
+      return { x: 6 + 88 * u, y: 50 + (i - (lanes - 1) / 2) * 4.5 + bend * (4 * u * (1 - u) - 0.5) }
+    })
+    t.zones.push({
+      kind: 'custom',
+      side: -1,
+      on: true,
+      id: 'wire-' + i,
+      n: leds,
+      path,
+      reverse: wiring === 'snake' && i % 2 === 1,
+      link: wiring === 'parallel' && i ? 'wire-0' : undefined,
+    })
+  }
+  return { ...t, name, cable: { lanes, leds, bend, wiring, cascade } }
+}
+export function cablePhase(spec: CableSpec, d: Dot) {
+  const lane = spec.cascade && spec.wiring !== 'parallel' ? Number(d.z.id.slice(5)) : 0
+  return (d.i / d.z.n + lane * 0.137) % 1
+}
+export function gpuCable() {
+  return cable(
+    { lanes: 2, leds: 10, bend: 16, wiring: 'forward', cascade: true },
+    uid(),
+    'Cover dây nguồn VGA',
+  )
+}
+
 export function addressMap(t: Template) {
   const starts = new Map<string, number>()
   let total = 0

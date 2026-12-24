@@ -1,4 +1,4 @@
-import { channel, count, dots, model, world, type Scene } from './model'
+import { cablePhase, channel, count, dots, model, world, type Scene } from './model'
 import type { LightPoint } from '../../../../packages/device-sdk/src/studio'
 // One point per occupied hub address. Aliases add selectable targets without a second writer.
 export function studioLayout(scene: Scene): LightPoint[] {
@@ -16,6 +16,7 @@ export function studioLayout(scene: Scene): LightPoint[] {
         names = new Set()
         targets.set(key, names)
       }
+      if (t.cable) names.add('cables')
       names.add('fan:' + f.id)
       if (f.group) names.add('group:' + f.group)
       names.add('zone:' + d.z.id)
@@ -28,7 +29,7 @@ export function studioLayout(scene: Scene): LightPoint[] {
         index,
         x: p.x / 960,
         y: p.y / 720,
-        local: d.address / n,
+        local: t.cable ? cablePhase(t.cable, d) : d.address / n,
         ink: f.ink[d.key] ? parseInt(f.ink[d.key].slice(1), 16) : -1,
         targets: [],
       })

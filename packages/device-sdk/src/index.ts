@@ -46,6 +46,8 @@ export interface DeviceDriver {
   tick(): boolean
 }
 export interface Bridge {
+  preflight(): Promise<{ name: string; ok: boolean }[]>
+  recording(id: number): Promise<import('./recording').Recording | null>
   sample(id: number): Promise<Uint32Array>
   read(): Promise<Snapshot>
   send(command: Command): Promise<void>

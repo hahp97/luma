@@ -1,5 +1,6 @@
 import { renderSample } from './sample'
 import { timeline } from '../../../packages/device-sdk/src/timeline'
+import { preflight } from './preflight'
 import { DeviceManager } from './deviceManager'
 import { checkManager } from './checkManager'
 import { checkStudio } from './checkStudio'
@@ -236,6 +237,15 @@ async function boot() {
       throw Error('Studio only')
     if (!samples.has(id)) samples.set(id, renderSample(id, require(nativePath).renderScene))
     return samples.get(id)
+  })
+  ipcMain.handle('virtual:preflight', (event) => {
+    if (event.sender !== windows.get('monitor')?.webContents) throw Error('Monitor only')
+    return preflight()
+  })
+  ipcMain.handle('virtual:recording', (event, id) => {
+    if (event.sender !== windows.get('monitor')?.webContents || (id !== 0 && id !== 1))
+      throw Error('Invalid monitor request')
+    return hubs[id].recording(id === 0 ? 'A' : 'B')
   })
   ipcMain.handle('virtual:read', () => snapshot())
   ipcMain.handle('virtual:send', (event, command) => {

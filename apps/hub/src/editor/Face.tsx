@@ -14,6 +14,105 @@ export function Face({ template, led, color, side = false, back, active, onDot, 
   const points = useMemo(() => dots(template), [template])
   const shared = new Map<number, string>()
   for (const d of points) if (!d.z.link) shared.set(d.address, color(d))
+
+  if (template.cable) {
+    const { lanes, leds } = template.cable
+    const y = points[0].y - 3
+    return (
+      <div className="rotor cable">
+        <svg className="lightmap" viewBox="0 0 100 100">
+          {points
+            .filter((d) => !d.i)
+            .map((d) => (
+              <polyline
+                key={d.z.id}
+                points={d.z.path!.map((p) => p.x + ',' + p.y).join(' ')}
+                fill="none"
+                stroke="#282936"
+                strokeWidth="4.25"
+              />
+            ))}
+          {points.map((d, i) => {
+            const c = shared.get(d.address)!
+            const a = d.i ? points[i - 1] : d,
+              b = d.i < leds - 1 ? points[i + 1] : d
+            return (
+              <g
+                key={d.z.id + d.key}
+                data-led={d.address}
+                onPointerDown={
+                  onDot
+                    ? (e) => {
+                        e.stopPropagation()
+                        onDot(d)
+                      }
+                    : undefined
+                }
+                style={{ cursor: onDot ? 'pointer' : undefined }}
+              >
+                {led ? (
+                  <>
+                    <circle cx={d.x} cy={d.y} r={Math.min(1.85, 41 / leds)} fill={c} />
+                    {!small && leds <= 32 && (
+                      <text
+                        x={d.x}
+                        y={d.y + 0.6}
+                        fontSize="1.7"
+                        textAnchor="middle"
+                        fill="white"
+                        stroke="#10111a"
+                        strokeWidth=".55"
+                        paintOrder="stroke"
+                      >
+                        {d.address + 1}
+                      </text>
+                    )}
+                  </>
+                ) : (
+                  <path
+                    d={
+                      'M' +
+                      (a.x + d.x) / 2 +
+                      ' ' +
+                      (a.y + d.y) / 2 +
+                      ' L' +
+                      d.x +
+                      ' ' +
+                      d.y +
+                      ' ' +
+                      (b.x + d.x) / 2 +
+                      ' ' +
+                      (b.y + d.y) / 2
+                    }
+                    stroke={c}
+                    fill="none"
+                    strokeWidth="2.65"
+                    strokeLinecap="round"
+                    style={small ? undefined : { filter: 'drop-shadow(0 0 .8px ' + c + ')' }}
+                  />
+                )}
+              </g>
+            )
+          })}
+          {[0, 95].map((x) => (
+            <g key={x}>
+              <rect
+                x={x}
+                y={y}
+                width="5"
+                height={lanes * 4.5 + 1.5}
+                rx="1"
+                fill="#171821"
+                stroke="#484954"
+                strokeWidth=".3"
+              />
+              <rect x={x + 2} y={y + 1} width="1" height={lanes * 4.5 - 0.5} fill="#373846" />
+            </g>
+          ))}
+        </svg>
+      </div>
+    )
+  }
   const edge = points.filter((d) => d.z.kind === 'mirror' && d.z.side === 1)
   const showSide = !small && !side && !back && !led && !!onDot
   const spots = points.filter((d) => d.i === 0 && d.z.on)

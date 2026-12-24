@@ -23,6 +23,7 @@ import {
 import { Strip, send, type PanelProps } from '../../../packages/ui/src'
 import { rates, type ManagerCommand, type Trace } from '../../../packages/device-sdk/src/manager'
 import './monitor.css'
+import { PacketLab } from './PacketLab'
 
 const names = { simulation: 'Mô phỏng', standby: 'Chờ kết nối', exclusive: 'Độc quyền LED' }
 const owners = { none: 'Trống', vendor: 'App hãng ảo', luma: 'Luma' }
@@ -34,6 +35,8 @@ const clock = new Intl.DateTimeFormat('vi-VN', {
   hour12: false,
 })
 export default function Monitor({ s }: PanelProps) {
+  const [report, reportTo] = useState<{ name: string; ok: boolean }[]>([])
+  const [inspect, show] = useState(false)
   const [id, choose] = useState(0)
   const m = (id ? s.second : s.manager)!
   const active = m.mode === 'exclusive',
@@ -101,7 +104,9 @@ export default function Monitor({ s }: PanelProps) {
             <small>Hồ sơ mô phỏng · 5 cổng · 280 LED</small>
           </div>
         </div>
+        {inspect && <PacketLab id={id} close={() => show(false)} />}
         <div className="lab-link">
+          <button onClick={() => show(true)}>Packet Lab</button>
           <span
             className={
               'lab-chip ' + (blocked || !m.online || m.waiting ? 'warning' : active ? 'good' : '')
@@ -278,6 +283,29 @@ export default function Monitor({ s }: PanelProps) {
               <FlaskConical />
               Thử xung đột
             </h4>
+            <button
+              onClick={async () =>
+                reportTo(
+                  await window.luma
+                    .preflight()
+                    .catch(() => [{ name: 'Không thể chạy kiểm tra', ok: false }]),
+                )
+              }
+            >
+              <ShieldCheck />
+              Kiểm tra giao thức
+            </button>
+            {report.length > 0 && (
+              <div className="offline-results" style={{ fontSize: 11, lineHeight: 1.7 }}>
+                {report.map((r) => (
+                  <div key={r.name} style={{ color: r.ok ? '#70e7c4' : '#ff859b' }}>
+                    {r.ok ? '✓' : '✕'} {r.name}
+                  </div>
+                ))}
+                Chỉ mô phỏng · Chưa xác minh hub thật
+                <button onClick={() => reportTo([])}>Thu gọn</button>
+              </div>
+            )}
             <button
               onClick={() => run({ op: 'manager', action: 'vendor', value: !blocked })}
               disabled={!m.online}

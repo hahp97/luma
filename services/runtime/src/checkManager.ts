@@ -24,6 +24,11 @@ export async function checkManager(w: BrowserWindow, dir: string) {
     await wait(130)
   }
   await check("m.mode==='simulation'&&m.rate===24&&m.bytes===0")
+  await click('Kiểm tra giao thức')
+  await check(
+    "document.querySelectorAll('.offline-results div').length===7&& !document.querySelector('.offline-results').textContent.includes('✕')&&m.bytes===0",
+  )
+  await click('Thu gọn')
   await click('Chuyển sang chờ')
   await click('Mở app hãng ảo')
   await click('Nhận quyền LED')
@@ -55,6 +60,11 @@ export async function checkManager(w: BrowserWindow, dir: string) {
   await click('Nhận quyền LED')
   await check("m.rate===24&&m.owner==='luma'")
   await click('Hub B')
+  await click('Kiểm tra giao thức')
+  await check(
+    "document.querySelectorAll('.offline-results div').length===7&& !document.querySelector('.offline-results').textContent.includes('✕')&&m.owner==='luma'&&m.bytes>0",
+  )
+  await click('Thu gọn')
   await click('Chuyển sang chờ')
   await click('Nhận quyền LED')
   await run("window.luma.send({op:'manager',hub:1,action:'delay',value:50})")

@@ -101,7 +101,9 @@ export function Signals({
       stop()
       if (detach) setMode('series')
       if (commit(out))
-        notify(detach ? 'Đã bỏ gán' : 'Đã nối ' + selected.length + ' quạt vào cổng ' + pad(port + 1))
+        notify(
+          detach ? 'Đã bỏ gán' : 'Đã nối ' + selected.length + ' thiết bị vào cổng ' + pad(port + 1),
+        )
     } catch (e) {
       notify((e as Error).message)
     }
@@ -148,7 +150,7 @@ export function Signals({
           className="unit"
           data-fan={number(f)}
           aria-pressed={picked >= 0}
-          title={'Quạt ' + number(f) + ' · ' + model(s, f).name}
+          title={(model(s, f).cable ? 'Dây ' : 'Quạt ') + number(f) + ' · ' + model(s, f).name}
           onClick={(e) => choose(f, e.shiftKey || e.ctrlKey)}
         >
           <div className="avatar">
@@ -163,7 +165,7 @@ export function Signals({
             />
           </div>
           <div>
-            Quạt {number(f)}
+            {model(s, f).cable ? 'Dây' : 'Quạt'} {number(f)}
             <small>
               {f.source
                 ? f.mirrored
@@ -257,7 +259,7 @@ export function Signals({
             <>
               <div className="line">
                 <b>
-                  Cổng {pad(first.port + 1)} → Quạt {number(first)}
+                  Cổng {pad(first.port + 1)} → {model(s, first).cable ? 'Dây' : 'Quạt'} {number(first)}
                 </b>
                 <small>
                   {group ? 'Vùng' : 'LED'} {index + 1} / {entries.length} · {current?.name}
@@ -295,7 +297,7 @@ export function Signals({
         <div className="scroll">
           <div className="line">
             <h2>Kết nối</h2>
-            <small>{selected.length} quạt</small>
+            <small>{selected.length} thiết bị</small>
           </div>
           <p className="hint">Chọn quạt đầu làm nguồn. Bấm + trên các quạt khác theo thứ tự muốn nối.</p>
           {!first ? (
@@ -359,7 +361,9 @@ export function Signals({
                 </button>
               </div>
               <hr />
-              <h3>Dò quạt {number(first)}</h3>
+              <h3>
+                Dò {model(s, first).cable ? 'dây' : 'quạt'} {number(first)}
+              </h3>
               <div className="switch pair">
                 {['Từng LED', 'Theo vùng'].map((name, i) => (
                   <button
@@ -439,7 +443,7 @@ export function Signals({
               </button>
               <button className="wide" onClick={() => edit(first.model)}>
                 <PenLine />
-                Sửa mẫu quạt {number(first)}
+                Sửa mẫu {model(s, first).cable ? 'dây' : 'quạt'} {number(first)}
               </button>
             </>
           )}

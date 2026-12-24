@@ -27,6 +27,7 @@ import { useDevice, send } from '../../../../packages/ui/src'
 import {
   initial,
   blank,
+  cable,
   uid,
   append,
   makeFan,
@@ -184,13 +185,20 @@ export default function Designer({ standalone = false }: { standalone?: boolean 
         a,
       ),
       flip,
+      ...(t.cable
+        ? scene.fans.some((f) => model(scene, f).cable)
+          ? { size: 190, x: 435, y: 345 }
+          : { size: 260, x: 350, y: 230 }
+        : {}),
     }))
     const out = append(base, list)
     if (commit(out))
       toast(
         out.fans.slice(-n).some((f) => f.port < 0)
-          ? 'Đã thêm · Dấu ! là quạt chưa gán cổng'
-          : 'Đã thêm ' + n + ' quạt vào sơ đồ',
+          ? 'Đã thêm · Dấu ! là thiết bị chưa gán cổng'
+          : t.cable
+            ? 'Đã thêm cover vào sơ đồ'
+            : 'Đã thêm ' + n + ' quạt vào sơ đồ',
       )
     pick(list.map((f) => f.id))
     update(t)
@@ -302,7 +310,15 @@ export default function Designer({ standalone = false }: { standalone?: boolean 
           </button>
           <span>{builder ? 'Thiết bị' : signals ? 'Hub ảo' : 'Ánh sáng'}</span>
           <ChevronRight />
-          {studio ? 'Studio' : builder ? 'Tạo mẫu quạt' : signals ? 'Tín hiệu' : 'Sơ đồ'}
+          {studio
+            ? 'Studio'
+            : builder
+              ? draft.cable
+                ? 'Cover dây nguồn'
+                : 'Tạo mẫu quạt'
+              : signals
+                ? 'Tín hiệu'
+                : 'Sơ đồ'}
         </div>
         <div className="switch modes">
           {['Realistic View', 'LED View'].map((name, i) => (
@@ -383,7 +399,7 @@ export default function Designer({ standalone = false }: { standalone?: boolean 
         <span className="spacer" />
         {!builder && (
           <>
-            {scene.fans.length} quạt ·{' '}
+            {scene.fans.length} {scene.fans.some((f) => model(scene, f).cable) ? 'thiết bị' : 'quạt'} ·{' '}
             {scene.fans
               .filter((f) => f.port >= 0 && !f.source)
               .reduce((n, f) => n + count(model(scene, f)), 0)}{' '}
@@ -466,11 +482,11 @@ export default function Designer({ standalone = false }: { standalone?: boolean 
             ) : dialog === 'apply' ? (
               <>
                 <p>
-                  Áp dụng cấu trúc này cho {linked} quạt? Bố trí vẫn giữ nguyên. Dải địa chỉ bị trùng
+                  Áp dụng cấu trúc này cho {linked} thiết bị? Bố trí vẫn giữ nguyên. Dải địa chỉ bị trùng
                   hoặc vượt cổng sẽ được bỏ gán.
                 </p>
                 <button className="prime wide" onClick={() => save(true)}>
-                  Cập nhật {linked} quạt
+                  Cập nhật {linked} thiết bị
                 </button>
                 <button className="wide" onClick={() => cloneTemplate(draft)}>
                   Tạo bản sao để chỉnh riêng
@@ -482,6 +498,17 @@ export default function Designer({ standalone = false }: { standalone?: boolean 
                   <Plus />
                   Tạo mẫu quạt mới
                 </button>
+                <button
+                  className="wide"
+                  onClick={() => {
+                    edit()
+                    update(cable())
+                  }}
+                >
+                  <Plus />
+                  Tạo cover dây nguồn
+                </button>
+
                 <input
                   hidden
                   type="file"
@@ -510,7 +537,7 @@ export default function Designer({ standalone = false }: { standalone?: boolean 
                     <div>
                       <b>{t.name}</b>
                       <small>
-                        {count(t)} LED · {scene.fans.filter((f) => f.model === t.id).length} quạt
+                        {count(t)} LED · {scene.fans.filter((f) => f.model === t.id).length} thiết bị
                       </small>
                     </div>
                     <button
