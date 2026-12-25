@@ -29,7 +29,9 @@ export const effectNames = {
 export type Effect = keyof typeof effectNames
 export const effectIds = Object.keys(effectNames) as Effect[]
 import { parseTrack, type Track } from './timeline'
+import type { RelayStep } from './relay'
 export type Layer = {
+  relay?: RelayStep[]
   track?: Track
   id: string
   name: string
@@ -397,6 +399,21 @@ function title(v: unknown) {
   valid(typeof v === 'string' && v.length > 0 && v.length <= 128)
   return v
 }
+function parseRelay(input: RelayStep[]) {
+  valid(Array.isArray(input) && input.length <= 280)
+  const seen = new Set<string>()
+  return input.map((step) => {
+    valid(
+      step &&
+        typeof step.id === 'string' &&
+        /^[a-zA-Z0-9_-]{1,80}$/.test(step.id) &&
+        !seen.has(step.id) &&
+        typeof step.reverse === 'boolean',
+    )
+    seen.add(step.id)
+    return { id: step.id, reverse: step.reverse }
+  })
+}
 export function parseConfig(input: unknown): StudioConfig {
   const s = input as StudioConfig
   valid(s && Array.isArray(s.layers) && s.layers.length >= 1 && s.layers.length <= 16)
@@ -418,6 +435,7 @@ export function parseConfig(input: unknown): StudioConfig {
         ),
     )
     return {
+      ...(l.relay === undefined ? {} : { relay: parseRelay(l.relay) }),
       ...(l.track === undefined ? {} : { track: parseTrack(l.track) }),
       id: l.id,
       name: title(l.name),

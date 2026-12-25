@@ -1,0 +1,108 @@
+.relay-map {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+}
+.relay-map .trace {
+  position: absolute;
+  inset: 0;
+  filter: drop-shadow(0 1px 3px #000);
+}
+.relay-map b,
+.relay-entry b {
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  width: 25px;
+  height: 25px;
+  border: 1px solid #b39bff;
+  border-radius: 50%;
+  background: #38286b;
+  color: white;
+}
+.relay-map b {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 0 0 4px #0a071879;
+}
+.relay-map b:first-of-type,
+.relay-entry:first-of-type b,
+.relay-entry.focus b,
+.relay-map b.focus {
+  background: #68ffe3;
+  border-color: #a3fff3;
+  color: #0f2430;
+}
+.relay-map b.focus {
+  box-shadow: 0 0 0 6px #68ffe344;
+}
+.relay-panel p {
+  font-size: 12px;
+  color: #b4b0ca;
+  line-height: 1.5;
+  margin: 12px 0;
+}
+.relay-head,
+.relay-actions,
+.relay-entry {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.relay-head,
+.relay-actions {
+  justify-content: space-between;
+}
+.relay-actions {
+  margin-bottom: 10px;
+}
+.relay-entry {
+  padding: 7px 4px;
+  border-bottom: 1px solid #2e2939;
+  font-size: 13px;
+}
+.relay-entry.focus {
+  background: #28203a;
+}
+.relay-entry span {
+  flex: 1;
+  min-width: 0;
+  margin-left: 4px;
+}
+.relay-entry small {
+  display: block;
+  color: #ada7c4;
+  font-size: 10px;
+  margin-top: 3px;
+}
+.editor .relay-panel button {
+  font-size: 11px;
+  padding: 5px 7px;
+  min-height: 28px;
+}
+.editor .relay-entry button {
+  padding: 4px;
+  min-width: 25px;
+}
+.editor .relay-entry button[aria-pressed='true'] {
+  background: #6337c6;
+  border-color: #af90ff;
+}
+.editor .relay-entry button svg {
+  width: 14px;
+  height: 14px;
+}
+.st-inspector.routing > section:not(.relay-panel) {
+  display: none;
+}
+.editor .st-stage .relay-toggle {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 2;
+  font-size: 12px;
+  box-shadow: 0 4px 16px #0005;
+  background: #302451;
+  border-color: #8062bc;
+}

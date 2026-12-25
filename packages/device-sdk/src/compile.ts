@@ -1,3 +1,4 @@
+import { relaySegments } from './relay'
 import { effectIds, type StudioConfig, type LightPoint } from './studio'
 export const capacities = [60, 20, 120, 20, 60]
 const rgb = (v: string) => Number.parseInt(v.slice(1), 16)
@@ -52,18 +53,16 @@ export function compile(layout: LightPoint[], config: StudioConfig) {
       l.scale,
       l.path === 'relay' ? 2 : l.path === 'global' ? 1 : 0,
     )
-    const active = layout.map((p) => l.target === 'all' || p.targets.includes(l.target))
+
     if (l.path === 'relay') {
-      const order = layout
-        .map((p, i) => ({ i, cable: p.targets.includes('cables') }))
-        .filter((p) => active[p.i])
-      order.sort((a, b) => Number(a.cable) - Number(b.cable))
+      const order = relaySegments(layout, l).flatMap((segment) => segment.indices)
       const route = layout.map(() => 0)
-      order.forEach(({ i }, rank) => {
+      order.forEach((i, rank) => {
         route[i] = 1 + rank / order.length
       })
       layers.push(...route)
-    } else layers.push(...active.map(Number))
+    } else
+      for (const p of layout) layers.push(l.target === 'all' || p.targets.includes(l.target) ? 1 : 0)
     if (!layout.length) layers.push(0)
   }
   if (!layers.length) layers.push(0, 0, 0, 1, 0, 1, 0, 0.5, 1, 0, ...Array(points.length / 5).fill(0))

@@ -1,4 +1,4 @@
-# Kiến trúc Luma 0.7.0-alpha.3
+# Kiến trúc Luma 0.7.0-alpha.4
 
 ## Luồng dữ liệu
 
@@ -81,3 +81,9 @@ Sau khi build, chạy `.\luma.cmd bench` hoặc `pnpm bench`. Mỗi lượt đo 
 - Đường chạy relay xếp các địa chỉ đã chọn của quạt trước các địa chỉ cover, giữ thứ tự cổng và địa chỉ trong mỗi nhóm. Bộ biên dịch giữ nguyên mảng điểm đầu ra và tính vị trí riêng cho từng lớp. Mã đường chạy 2 dùng giá trị 0 cho điểm bị loại và 1 cộng vị trí chuẩn hóa cho điểm được chọn. Mã 0 và 1 giữ mặt nạ nhị phân.
 - Trong phép đo 10 giây mỗi lượt trên 280 LED ảo, tiến trình benchmark đạt 23,98 FPS với một lớp và 23,99 FPS với bốn lớp. Bộ nhớ RSS lần lượt là 82,5 và 83,9 MiB. CPU tương ứng 2,03% và 1,88% của một lõi. Các số liệu chỉ phản ánh tiến trình benchmark trên máy thử.
 - Trong phép thử riêng với đồng hồ mô phỏng và nguồn 24 FPS, giới hạn 8, 16, 32 và 64 KiB/s cho tốc độ nhận lần lượt 9,6, 19,2, 23,4 và 23,7 FPS. Cả bốn lần ngắt và kết nối lại đều giữ quyền của ứng dụng hãng ảo. Chạy lại bằng lệnh `node --import tsx scripts/bench.ts 10` sau khi build.
+
+## Alpha 4 · Xếp thứ tự Relay
+
+- Mỗi lớp có thể lưu danh sách relay gồm mã thiết bị và cờ đảo chiều. Chỉ các lớp chạy theo đường Relay mới dùng danh sách này. Tệp cũ tiếp tục dùng thứ tự quạt trước, dây sau.
+- Bộ biên dịch, bảng chỉnh tuyến và độ trễ từng thiết bị trên timeline dùng chung hàm relaySegments. Mỗi địa chỉ đã chọn thuộc về đúng một nguồn, kể cả khi chọn qua nhánh song song hoặc phản chiếu.
+- Thứ tự chỉ thay đổi vị trí lấy mẫu hiệu ứng. Các điểm xuất vẫn theo cổng và địa chỉ. Thiết bị thiếu được bỏ qua và thiết bị mới được nối vào cuối. Khi người dùng sửa tuyến, danh sách lưu lại chỉ gồm các nguồn đang nằm trong phạm vi lớp.

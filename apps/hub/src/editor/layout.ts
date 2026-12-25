@@ -17,6 +17,7 @@ export function studioLayout(scene: Scene): LightPoint[] {
         targets.set(key, names)
       }
       if (t.cable) names.add('cables')
+      names.add('fan:' + (f.source || f.id))
       names.add('fan:' + f.id)
       if (f.group) names.add('group:' + f.group)
       names.add('zone:' + d.z.id)

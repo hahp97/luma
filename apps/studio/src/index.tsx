@@ -44,6 +44,9 @@ import {
   type Layer,
   type StudioConfig,
 } from '../../../packages/device-sdk/src/studio'
+import { RelayPanel, RouteMap, stops } from './Relay'
+import { relaySegments } from '../../../packages/device-sdk/src/relay'
+import { studioLayout } from '../../hub/src/editor/layout'
 import { Collection } from './Collection'
 import { Timeline } from './Timeline'
 import './studio.css'
@@ -240,6 +243,17 @@ export default function Studio({ scene, led, device, notify }: Props) {
   const stage = useRef<HTMLDivElement>(null)
   const file = useRef<HTMLInputElement>(null)
   const layer = config.layers.find((l) => l.id === layerId) ?? config.layers.at(-1)!
+  const [editingRoute, editRoute] = useState('')
+  const [focus, highlight] = useState('')
+  const routing = layer.path === 'relay' && editingRoute === layer.id
+  const route = useMemo(
+    () => (routing ? stops(scene, relaySegments(studioLayout(scene), layer)) : []),
+    [scene, routing, layer.target, layer.relay],
+  )
+  const showRoute = () => {
+    setPickLed(false)
+    editRoute(layer.id)
+  }
   const targets = useMemo(() => targetOptions(scene), [scene])
   const missingTargets =
     pending?.layers.filter((l) => !targets.all.has(l.target)).map((l) => l.name) ?? []
@@ -576,7 +590,17 @@ export default function Studio({ scene, led, device, notify }: Props) {
                       ? 'Chưa gán cổng'
                       : template.name + (template.cable ? ' · Dây ' : ' · Quạt ') + (i + 1)
                   }
-                  onClick={() => patch({ target: 'fan:' + fan.id })}
+                  onClick={() => {
+                    if (!routing) return patch({ target: 'fan:' + fan.id })
+                    const id = fan.source || fan.id
+                    const selected = route.find((r) => r.id === id)
+                    if (!selected) return notify('Thiết bị nằm ngoài phạm vi của lớp.')
+                    patch({
+                      relay: [selected, ...route.filter((r) => r !== selected)].map(
+                        ({ id, reverse }) => ({ id, reverse }),
+                      ),
+                    })
+                  }}
                 />
                 <Face
                   template={template}
@@ -593,8 +617,23 @@ export default function Studio({ scene, led, device, notify }: Props) {
             )
           })}
           {!drawing.fans.length && <p className="st-empty">Thêm quạt trong Field để xem hiệu ứng.</p>}
+          {layer.path === 'relay' && (
+            <button className="relay-toggle" onClick={() => (routing ? editRoute('') : showRoute())}>
+              {routing ? 'Ẩn đường chạy' : 'Xếp thứ tự Relay'}
+            </button>
+          )}
+          {routing && (
+            <RouteMap
+              route={route}
+              focus={focus}
+              scale={scale}
+              x={startX - drawing.lowX * scale}
+              y={startY - drawing.lowY * scale}
+            />
+          )}
           <div className="st-stage-tools">
             <button
+              disabled={routing}
               title="Chọn từng LED"
               aria-pressed={pickLed}
               className={pickLed ? 'lit' : ''}
@@ -823,7 +862,23 @@ export default function Studio({ scene, led, device, notify }: Props) {
         )}
       </section>
 
-      <div className="inspector st-inspector">
+      <div
+        className={'inspector st-inspector' + (routing ? ' routing' : '')}
+        key={routing ? 'relay' : 'properties'}
+      >
+        {routing && (
+          <RelayPanel
+            route={route}
+            focus={focus}
+            highlight={highlight}
+            done={() => editRoute('')}
+            custom={!!layer.relay?.length}
+            backwards={Math.cos((layer.direction * Math.PI) / 180) < -1e-9}
+            missing={layer.relay?.filter((s) => !route.some((r) => r.id === s.id)).length ?? 0}
+            change={(steps) => patch({ relay: steps?.map(({ id, reverse }) => ({ id, reverse })) })}
+          />
+        )}
+
         <section className="st-layers">
           <div className="st-layer-head">
             <h3>
@@ -1057,7 +1112,9 @@ export default function Studio({ scene, led, device, notify }: Props) {
               >
                 <option value="fan">Từng thiết bị</option>
                 <option value="global">Toàn dải LED</option>
-                <option value="relay">Quạt → Dây nguồn</option>
+                <option value="relay">
+                  {layer.relay?.length ? 'Relay tùy chỉnh' : 'Quạt → Dây nguồn'}
+                </option>
               </select>
             </label>
             <label className="st-color">

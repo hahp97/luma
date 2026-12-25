@@ -1,3 +1,4 @@
+import { relaySegments } from './relay'
 import type { Layer, LightPoint, StudioConfig } from './studio'
 export type Key = Pick<Layer, 'colorA' | 'colorB' | 'opacity' | 'speed'> & { at: number }
 export type Track = {
@@ -50,6 +51,13 @@ export function timeline(layout: LightPoint[], config: StudioConfig) {
     duration: config.duration,
     local: layout.map((p) => p.local),
     rows: layers.map((l) => {
+      if (l.path === 'relay' && l.relay?.length) {
+        const order = layout.map(() => 0)
+        relaySegments(layout, l).forEach((segment, rank) => {
+          for (const i of segment.indices) order[i] = rank
+        })
+        return { l, order }
+      }
       const fans = new Map<string, number>()
       const order = layout.map((p) => {
         if (l.target !== 'all' && !p.targets.includes(l.target)) return 0

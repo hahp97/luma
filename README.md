@@ -2,7 +2,7 @@
 
 **A desktop lighting studio for addressable RGB layouts.** Build fans and power cable covers from individual lighting zones, arrange devices on a shared canvas, and animate the result with a Rust rendering engine.
 
-**Version 0.7.0-alpha.3 · Virtual devices only · Vietnamese interface**
+**Version 0.7.0-alpha.4 · Virtual devices only · Vietnamese interface**
 
 Luma runs locally. It does not enumerate USB devices, open serial ports, adjust physical fans, or communicate with vendor software. The Leopard profile models five virtual ports with 280 RGB addresses. Its behavior has not been verified on a physical controller.
 
@@ -55,7 +55,17 @@ With ten stock fans, the Main 24p and VGA 8p covers fill all 280 virtual address
 
 ![Relay effect preview in Studio](docs/relay.png)
 
-Open **Studio → Fan Collection → Relay** to try **Relay Comet**, **Return Pulse**, or **Circuit Storm**. These are full scenes. To keep your existing layers, set **Đường chạy → Quạt → Dây nguồn** on a path-based effect such as Meteor. The route visits selected fan addresses first, then selected cable addresses. Each group follows port and address order. Turn the direction to 180° to reverse the motion. With only one group present, the effect runs on that group alone.
+Open **Studio → Fan Collection → Relay** to try **Relay Comet**, **Return Pulse**, or **Circuit Storm**. These are full scenes. To keep your existing layers, set **Đường chạy → Quạt → Dây nguồn** on a path-based effect such as Meteor. By default, the route visits selected fan addresses first, then selected cable addresses. Each group follows port and address order. Turn the direction to 180° to reverse the motion. With only one group present, the effect runs on that group alone.
+
+### Custom Relay routes · 0.7 alpha 4
+
+![Studio showing the numbered route through fans and power cable covers](docs/relay-route.png)
+
+1. Select a Relay layer and open **Xếp thứ tự Relay** on the canvas. The numbered badges show the device order before the layer's direction is applied. Mirrored branches share a single stop with their source.
+2. Click a device to bring it to the front. Use the arrows to move individual stops or sort by horizontal or vertical position. Select **⇄** to reverse the LED sequence on one device.
+3. Select **Xong** and save the scene. Scene files and collection packs include the route for each layer. A custom route also sets the order for staggered timeline starts. The reset button restores the default order.
+
+Routes use device IDs from the current layout. Missing or out-of-scope devices are skipped. Any newly eligible devices follow the saved stops in default order. Editing a route replaces its list with the devices currently in scope. Changing the route leaves virtual port assignments and address ranges intact.
 
 In Monitor, **Kiểm tra giao thức** runs seven checks on disposable receivers. These cover packet fixtures, invalid input, both ownership orders, the 24 FPS limit, duplicate suppression, and timeout recovery. Passing these checks validates the emulator only. Hardware timing, wiring and vendor lock behavior remain unverified.
 
