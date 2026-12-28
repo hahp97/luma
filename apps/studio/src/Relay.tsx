@@ -3,8 +3,9 @@ import type { RelayStep, Segment } from '../../../packages/device-sdk/src/relay'
 import type { Scene } from '../../hub/src/editor/model'
 import { model } from '../../hub/src/editor/model'
 import './relay.css'
+import { RouteLibrary } from './RouteLibrary'
 
-export type Stop = Segment & { x: number; y: number; name: string; port: number }
+export type Stop = Segment & { kind: 'wire' | 'fan'; x: number; y: number; name: string; port: number }
 export function stops(scene: Scene, segments: Segment[]): Stop[] {
   return segments.flatMap((segment) => {
     const i = scene.fans.findIndex((f) => f.id === segment.id)
@@ -13,6 +14,7 @@ export function stops(scene: Scene, segments: Segment[]): Stop[] {
     return [
       {
         ...segment,
+        kind: model(scene, f).cable ? ('wire' as const) : ('fan' as const),
         x: f.x + f.size / 2,
         y: f.y + f.size / 2,
         port: f.port + 1,
@@ -100,6 +102,7 @@ export function RelayPanel({
         {route.length} thiết bị · {route.reduce((n, s) => n + s.indices.length, 0)} địa chỉ ·{' '}
         {backwards ? 'Chạy ngược' : 'Chạy thuận'}
       </p>
+      <RouteLibrary route={route} change={change} />
       <div className="relay-actions">
         <button
           disabled={!route.length}

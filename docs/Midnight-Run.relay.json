@@ -1,0 +1,42 @@
+{
+  "format": "luma.relay",
+  "version": 1,
+  "name": "Midnight Run",
+  "steps": [
+    {
+      "id": "cover-a",
+      "name": "VGA 8p",
+      "kind": "wire",
+      "leds": 20,
+      "reverse": true
+    },
+    {
+      "id": "top-left",
+      "name": "Top left",
+      "kind": "fan",
+      "leds": 20,
+      "reverse": false
+    },
+    {
+      "id": "top-middle",
+      "name": "Top center",
+      "kind": "fan",
+      "leds": 20,
+      "reverse": false
+    },
+    {
+      "id": "top-right",
+      "name": "Top right",
+      "kind": "fan",
+      "leds": 20,
+      "reverse": false
+    },
+    {
+      "id": "cover-b",
+      "name": "Main 24p",
+      "kind": "wire",
+      "leds": 60,
+      "reverse": false
+    }
+  ]
+}

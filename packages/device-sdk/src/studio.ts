@@ -399,7 +399,7 @@ function title(v: unknown) {
   valid(typeof v === 'string' && v.length > 0 && v.length <= 128)
   return v
 }
-function parseRelay(input: RelayStep[]) {
+export function parseRelay(input: RelayStep[]) {
   valid(Array.isArray(input) && input.length <= 280)
   const seen = new Set<string>()
   return input.map((step) => {

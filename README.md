@@ -2,7 +2,7 @@
 
 **A desktop lighting studio for addressable RGB layouts.** Build fans and power cable covers from individual lighting zones, arrange devices on a shared canvas, and animate the result with a Rust rendering engine.
 
-**Version 0.7.0-alpha.4 · Virtual devices only · Vietnamese interface**
+**Version 0.7.0-alpha.5 · Virtual devices only · Vietnamese interface**
 
 Luma runs locally. It does not enumerate USB devices, open serial ports, adjust physical fans, or communicate with vendor software. The Leopard profile models five virtual ports with 280 RGB addresses. Its behavior has not been verified on a physical controller.
 
@@ -66,6 +66,16 @@ Open **Studio → Fan Collection → Relay** to try **Relay Comet**, **Return Pu
 3. Select **Xong** and save the scene. Scene files and collection packs include the route for each layer. A custom route also sets the order for staggered timeline starts. The reset button restores the default order.
 
 Routes use device IDs from the current layout. Missing or out-of-scope devices are skipped. Any newly eligible devices follow the saved stops in default order. Editing a route replaces its list with the devices currently in scope. Changing the route leaves virtual port assignments and address ranges intact.
+
+### Reusable routes · 0.7 alpha 5
+
+![Reviewing a saved Relay route in Luma Studio](docs/route-library.png)
+
+Open **Xếp thứ tự Relay → Tuyến đã lưu** on a Relay layer. Name the current route and select **Lưu tuyến**. The local library holds up to 24 named routes. Open another Relay scene and select a saved route to review its device assignments.
+
+- Luma matches device IDs and types. For a different layout, select a fan or power cable cover of the same type in each row. Choose **Bỏ qua** to release an assignment before reusing it. The summary shows how many devices have a different LED count.
+- **Áp dụng tuyến** changes the active layer's order and per-device direction. Unassigned devices in scope follow the matched devices in their current order. Colors, timing and port assignments stay intact. Use scene undo to revert the change.
+- Export a saved route as JSON or try [Midnight Run](docs/Midnight-Run.relay.json) with **Nhập tuyến JSON**. This example uses placeholder IDs, so assign at least one row before applying. Imported previews leave the scene untouched. Save the applied route under a new name to keep it in the library.
 
 In Monitor, **Kiểm tra giao thức** runs seven checks on disposable receivers. These cover packet fixtures, invalid input, both ownership orders, the 24 FPS limit, duplicate suppression, and timeout recovery. Passing these checks validates the emulator only. Hardware timing, wiring and vendor lock behavior remain unverified.
 

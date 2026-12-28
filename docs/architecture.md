@@ -1,4 +1,4 @@
-# Kiến trúc Luma 0.7.0-alpha.4
+# Kiến trúc Luma 0.7.0-alpha.5
 
 ## Luồng dữ liệu
 
@@ -87,3 +87,9 @@ Sau khi build, chạy `.\luma.cmd bench` hoặc `pnpm bench`. Mỗi lượt đo 
 - Mỗi lớp có thể lưu danh sách relay gồm mã thiết bị và cờ đảo chiều. Chỉ các lớp chạy theo đường Relay mới dùng danh sách này. Tệp cũ tiếp tục dùng thứ tự quạt trước, dây sau.
 - Bộ biên dịch, bảng chỉnh tuyến và độ trễ từng thiết bị trên timeline dùng chung hàm relaySegments. Mỗi địa chỉ đã chọn thuộc về đúng một nguồn, kể cả khi chọn qua nhánh song song hoặc phản chiếu.
 - Thứ tự chỉ thay đổi vị trí lấy mẫu hiệu ứng. Các điểm xuất vẫn theo cổng và địa chỉ. Thiết bị thiếu được bỏ qua và thiết bị mới được nối vào cuối. Khi người dùng sửa tuyến, danh sách lưu lại chỉ gồm các nguồn đang nằm trong phạm vi lớp.
+
+## Alpha 5 · Thư viện tuyến
+
+- Studio lưu tối đa 24 tuyến trong localStorage với khóa luma.studio.routes.1. Cửa sổ đang mở đồng bộ qua sự kiện storage. Mỗi tuyến là một bản sao riêng, không liên kết với cảnh gốc.
+- Tệp luma.relay phiên bản 1 có tên và danh sách bước. Mỗi bước chứa mã nguồn, tên hiển thị, loại quạt hoặc dây, số địa chỉ và chiều chạy. Bộ đọc kiểm tra mã trùng, giới hạn 280 địa chỉ và kích thước nhập tối đa 128 KiB.
+- Bảng ghép chỉ cho chọn thiết bị cùng loại trong phạm vi lớp hiện tại. Khi áp dụng, các bước đã ghép giữ thứ tự và chiều của tuyến lưu. Các thiết bị còn lại nối cuối theo thứ tự và chiều của lớp hiện tại. Thay đổi đi qua lịch sử hoàn tác của Studio.

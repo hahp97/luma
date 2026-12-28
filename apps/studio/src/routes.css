@@ -1,0 +1,78 @@
+.route-book {
+  margin: 10px 0;
+  border: 1px solid #433457;
+  border-radius: 10px;
+  background: #1d1928;
+  overflow: hidden;
+}
+.editor .route-book .route-toggle {
+  width: 100%;
+  justify-content: flex-start;
+  border: 0;
+  background: transparent;
+  padding: 9px 10px;
+  font-weight: 600;
+}
+.route-toggle b {
+  margin-left: auto;
+  color: #cab2ff;
+}
+.route-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 7px;
+  padding: 0 9px 10px;
+  font-size: 12px;
+}
+.route-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+.route-row span,
+.route-row strong,
+.editor .route-row .route-name,
+.route-row input {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.editor .route-row .route-name {
+  display: block;
+  text-align: left;
+}
+.route-row small {
+  display: block;
+  color: #a49ab7;
+}
+.route-book .route-scroll {
+  max-height: 220px;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.route-scroll .route-row {
+  padding: 5px 0;
+}
+.editor .route-row select,
+.editor .route-row input:not([hidden]) {
+  background: #111019;
+  color: #f1edff;
+  border: 1px solid #49405f;
+  border-radius: 6px;
+  padding: 7px;
+  font-size: 11px;
+}
+.editor .route-row select {
+  width: 52%;
+}
+.route-body p {
+  margin: 2px 0;
+  color: #78efd8;
+}
+.editor .route-book svg {
+  width: 14px;
+  height: 14px;
+}
