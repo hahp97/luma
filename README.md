@@ -2,7 +2,7 @@
 
 **A desktop lighting studio for addressable RGB layouts.** Build fans and power cable covers from individual lighting zones, arrange devices on a shared canvas, and animate the result with a Rust rendering engine.
 
-**Version 0.7.0-alpha.5 · Virtual devices only · Vietnamese interface**
+**Version 0.7.0-alpha.6 · Virtual devices only · Vietnamese interface**
 
 Luma runs locally. It does not enumerate USB devices, open serial ports, adjust physical fans, or communicate with vendor software. The Leopard profile models five virtual ports with 280 RGB addresses. Its behavior has not been verified on a physical controller.
 
@@ -29,6 +29,19 @@ After the first build, run `pnpm start` to open Designer or `pnpm start --app=st
 2. Select **Áp dụng** to play the preset on your layout. Use the layer inspector to adjust color, speed, direction, blend mode, and target. Choose an individual LED, zone, fan, group, or the entire layout.
 3. Open **Hub ảo** from Designer. Select **Chuyển sang chờ → Nhận quyền LED** to start an exclusive session with the emulator. Compare the incoming strips with your layout.
 4. Use **Nhả quyền** or close Monitor to end the session. Studio can continue playing in another open window.
+
+## Effect Designer · 0.7 alpha 6
+
+![Editing a gradient keyframe over a second layer in Studio](docs/effect-designer.png)
+
+Open **Studio → Designer**. Try [Afterglow](docs/Afterglow.luma-scene.json) from the scene library or build your own scene.
+
+1. Select **Lớp gradient** to add a moving color layer over the current scene. It inherits the selected layer's target and path. Adjust its opacity and blend mode in the inspector.
+2. Choose a palette or click the strip to insert a stop. Drag an interior stop or move it with the arrow keys. Select its color chip to recolor it. Each gradient supports 2–12 stops including the endpoints.
+3. Seek to a time and select **Thêm mốc**. Choose a second time, add another keyframe and change its palette. Select a diamond to edit that keyframe. While playing, the strip edits the layer's base palette. Timeline controls still handle speed, opacity, delays and virtual power events.
+4. Use **Chạy màu** to scroll the gradient along the layer's path. Choose Crossfade, Fade or Wipe to transition between keyframes. Save the scene or export it as JSON to keep the layers and keyframes together.
+
+On an existing effect the gradient supplies the first color at each LED. Effects that generate their own colors may ignore it. For a pure gradient, use the dedicated gradient layer.
 
 ## Power cable covers · 0.7 alpha 3
 

@@ -1,3 +1,4 @@
+import { paint } from '../../../packages/device-sdk/src/gradient'
 import { emptyTrack, type Track, type Key } from '../../../packages/device-sdk/src/timeline'
 import type { Layer, StudioConfig } from '../../../packages/device-sdk/src/studio'
 import './timeline.css'
@@ -58,7 +59,9 @@ export function Timeline({ config, layer, time, select, seek, change }: Props) {
                 className="clip"
                 style={{
                   left: Math.min(100, ((l.track?.delay ?? 0) * 100) / duration) + '%',
-                  background: 'linear-gradient(90deg,' + l.colorA + '80,' + l.colorB + '45)',
+                  background: l.gradient
+                    ? paint(l)
+                    : 'linear-gradient(90deg,' + l.colorA + '80,' + l.colorB + '45)',
                 }}
               />
               <i style={{ left: (time * 100) / duration + '%' }} />
@@ -159,6 +162,7 @@ export function Timeline({ config, layer, time, select, seek, change }: Props) {
                 seek(time)
                 store({
                   at,
+                  gradient: layer.gradient,
                   colorA: layer.colorA,
                   colorB: layer.colorB,
                   speed: layer.speed,

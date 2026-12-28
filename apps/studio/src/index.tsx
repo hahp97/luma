@@ -48,6 +48,7 @@ import { RelayPanel, RouteMap, stops } from './Relay'
 import { relaySegments } from '../../../packages/device-sdk/src/relay'
 import { studioLayout } from '../../hub/src/editor/layout'
 import { Collection } from './Collection'
+import { Designer, gradientLayer } from './Designer'
 import { Timeline } from './Timeline'
 import './studio.css'
 
@@ -230,6 +231,7 @@ export default function Studio({ scene, led, device, notify }: Props) {
   const [zoom, setZoom] = useState(1)
   const [measure, setMeasure] = useState({ w: 750, h: 480 })
   const [pickLed, setPickLed] = useState(false)
+  const [designer, design] = useState(false)
   const [tracks, setTracks] = useState(false)
   const [collection, showCollection] = useState(false)
   const [library, openLibrary] = useState(false)
@@ -463,6 +465,17 @@ export default function Studio({ scene, led, device, notify }: Props) {
             </div>
           </div>
           <div className="st-toolbar-actions">
+            <button
+              title="Effect Designer"
+              aria-pressed={designer}
+              className={designer ? 'lit' : ''}
+              onClick={() => {
+                design(!designer)
+                setTracks(false)
+              }}
+            >
+              Designer
+            </button>
             <button className="fc-launch" title="Fan Collection" onClick={() => showCollection(true)}>
               Fan Collection
             </button>
@@ -486,7 +499,30 @@ export default function Studio({ scene, led, device, notify }: Props) {
             </button>
           </div>
         </div>
-        {tracks ? (
+        {designer ? (
+          <Designer
+            key={layer.id}
+            layer={layer}
+            time={live.time}
+            duration={config.duration}
+            playing={live.playing}
+            full={config.layers.length >= 16}
+            seek={(t) => transport('seek', t)}
+            patch={(values) => {
+              patch(values)
+              if (!live.active) transport('seek', live.time)
+            }}
+            add={() => {
+              const next = gradientLayer()
+              next.target = layer.target
+              next.path = layer.path
+              next.relay = layer.relay
+              next.solo = config.layers.some((l) => l.enabled && l.solo)
+              select(next.id)
+              void apply({ ...config, layers: [...config.layers, next] }, !live.active)
+            }}
+          />
+        ) : tracks ? (
           <Timeline
             config={config}
             layer={layer}
@@ -652,7 +688,14 @@ export default function Studio({ scene, led, device, notify }: Props) {
 
         <div className="st-transport">
           <div className="st-timeline">
-            <button title="Timeline" className={tracks ? 'lit' : ''} onClick={() => setTracks(!tracks)}>
+            <button
+              title="Timeline"
+              className={tracks ? 'lit' : ''}
+              onClick={() => {
+                design(false)
+                setTracks(!tracks)
+              }}
+            >
               Timeline
             </button>
             <button title="Về đầu" onClick={() => transport('seek', 0)}>

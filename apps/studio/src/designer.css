@@ -1,0 +1,137 @@
+.fx-editor {
+  padding: 0 18px 12px;
+  border-bottom: 1px solid var(--edge);
+  font-size: 12px;
+  display: grid;
+  gap: 9px;
+  background: linear-gradient(180deg, #101018, #181522);
+}
+.fx-bar {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+  color: #bbb6d0;
+}
+.fx-bar strong {
+  color: #ebe5ff;
+  margin-right: 5px;
+}
+.fx-bar code {
+  color: white;
+}
+.editor .fx-editor button,
+.editor .fx-editor select {
+  min-height: 26px;
+  padding: 4px 8px;
+  font-size: 11px;
+}
+.editor .fx-editor button svg {
+  width: 14px;
+  height: 14px;
+}
+.editor .fx-editor button.fx-swatch {
+  width: 34px;
+  border-radius: 6px;
+  padding: 0;
+  min-height: 20px;
+  border: 1px solid #ffffff33;
+}
+.editor .fx-editor button.fx-swatch:hover {
+  outline: 2px solid white;
+}
+.editor .fx-editor button.fx-add {
+  margin-left: auto;
+  color: #dfceff;
+  background: #312150;
+  border-color: #674398;
+}
+.fx-rail {
+  margin: 3px 9px;
+  position: relative;
+  height: 28px;
+  border-radius: 6px;
+  cursor: crosshair;
+  box-shadow: inset 0 0 0 1px #ffffff33;
+}
+.editor .fx-rail button.fx-stop {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  top: 50%;
+  border: 2px solid white;
+  border-radius: 5px;
+  width: 15px;
+  min-width: 0;
+  height: 32px;
+  min-height: 0;
+  padding: 0;
+  box-shadow: 0 1px 5px #0009;
+  cursor: ew-resize;
+  touch-action: none;
+}
+.editor .fx-rail button.fx-stop[aria-pressed='true'] {
+  outline: 2px solid #100f1c;
+  box-shadow: 0 0 0 4px #d0aeff;
+  z-index: 1;
+}
+.fx-bar input[type='color'] {
+  background: none;
+  border: none;
+  width: 32px;
+  height: 30px;
+  padding: 0;
+  cursor: pointer;
+}
+.fx-time {
+  font-variant-numeric: tabular-nums;
+}
+.fx-lane {
+  position: relative;
+  flex: 1;
+  height: 20px;
+  border-radius: 4px;
+  background: repeating-linear-gradient(90deg, #47375f 0 1px, #251e35 1px 5%);
+  margin: 0 8px;
+  cursor: pointer;
+}
+.fx-lane i {
+  position: absolute;
+  width: 2px;
+  inset-block: -2px;
+  background: #b987ff;
+}
+.editor .fx-lane button {
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%) rotate(45deg);
+  border: 1px solid white;
+  min-height: 0;
+  padding: 0;
+  width: 12px;
+  height: 12px;
+  border-radius: 2px;
+}
+@media (max-width: 1150px) {
+  .fx-editor {
+    padding: 0 10px 8px;
+    gap: 6px;
+  }
+  .fx-bar {
+    gap: 4px;
+  }
+  .editor .fx-editor button.fx-swatch {
+    width: 23px;
+  }
+  .editor .fx-editor button {
+    padding: 3px 5px;
+  }
+  .st-toolbar-actions {
+    gap: 3px;
+  }
+  .editor .st-toolbar-actions button {
+    padding: 5px 6px;
+  }
+  .st-title .st-emblem {
+    display: none;
+  }
+}

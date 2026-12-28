@@ -1,0 +1,115 @@
+{
+  "format": "luma.studio",
+  "version": 1,
+  "config": {
+    "name": "Afterglow",
+    "duration": 16,
+    "layers": [
+      {
+        "id": "sky",
+        "name": "Horizon",
+        "effect": "static",
+        "colorA": "#122774",
+        "colorB": "#122774",
+        "gradient": [
+          {
+            "at": 0.33,
+            "color": "#6036fa"
+          },
+          {
+            "at": 0.67,
+            "color": "#00dab7"
+          }
+        ],
+        "flow": true,
+        "speed": 0.125,
+        "direction": 0,
+        "opacity": 0.72,
+        "blend": "normal",
+        "width": 0.22,
+        "scale": 2,
+        "path": "global",
+        "target": "all",
+        "enabled": true,
+        "solo": false,
+        "track": {
+          "delay": 0,
+          "stagger": 0,
+          "transition": "cross",
+          "event": 0,
+          "keys": [
+            {
+              "at": 0,
+              "colorA": "#122774",
+              "colorB": "#122774",
+              "gradient": [
+                {
+                  "at": 0.33,
+                  "color": "#6036fa"
+                },
+                {
+                  "at": 0.67,
+                  "color": "#00dab7"
+                }
+              ],
+              "speed": 0.125,
+              "opacity": 0.72
+            },
+            {
+              "at": 0.5,
+              "colorA": "#45114d",
+              "colorB": "#45114d",
+              "gradient": [
+                {
+                  "at": 0.33,
+                  "color": "#fb346a"
+                },
+                {
+                  "at": 0.67,
+                  "color": "#ffb361"
+                }
+              ],
+              "speed": 0.125,
+              "opacity": 0.72
+            },
+            {
+              "at": 1,
+              "colorA": "#122774",
+              "colorB": "#122774",
+              "gradient": [
+                {
+                  "at": 0.33,
+                  "color": "#6036fa"
+                },
+                {
+                  "at": 0.67,
+                  "color": "#00dab7"
+                }
+              ],
+              "speed": 0.125,
+              "opacity": 0.72
+            }
+          ]
+        }
+      },
+      {
+        "id": "trail",
+        "name": "Frost",
+        "effect": "meteor",
+        "colorA": "#eeffff",
+        "colorB": "#22147e",
+        "flow": false,
+        "speed": 0.25,
+        "direction": 0,
+        "opacity": 0.9,
+        "blend": "screen",
+        "width": 0.14,
+        "scale": 1,
+        "path": "relay",
+        "target": "all",
+        "enabled": true,
+        "solo": false
+      }
+    ]
+  }
+}

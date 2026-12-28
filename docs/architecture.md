@@ -1,4 +1,4 @@
-# Kiến trúc Luma 0.7.0-alpha.5
+# Kiến trúc Luma 0.7.0-alpha.6
 
 ## Luồng dữ liệu
 
@@ -93,3 +93,9 @@ Sau khi build, chạy `.\luma.cmd bench` hoặc `pnpm bench`. Mỗi lượt đo 
 - Studio lưu tối đa 24 tuyến trong localStorage với khóa luma.studio.routes.1. Cửa sổ đang mở đồng bộ qua sự kiện storage. Mỗi tuyến là một bản sao riêng, không liên kết với cảnh gốc.
 - Tệp luma.relay phiên bản 1 có tên và danh sách bước. Mỗi bước chứa mã nguồn, tên hiển thị, loại quạt hoặc dây, số địa chỉ và chiều chạy. Bộ đọc kiểm tra mã trùng, giới hạn 280 địa chỉ và kích thước nhập tối đa 128 KiB.
 - Bảng ghép chỉ cho chọn thiết bị cùng loại trong phạm vi lớp hiện tại. Khi áp dụng, các bước đã ghép giữ thứ tự và chiều của tuyến lưu. Các thiết bị còn lại nối cuối theo thứ tự và chiều của lớp hiện tại. Thay đổi đi qua lịch sử hoàn tác của Studio.
+
+## Alpha 6 · Effect Designer
+
+- Hai màu đầu và cuối của lớp là hai đầu gradient. Mảng gradient chứa tối đa 10 điểm bên trong, có tọa độ tăng nghiêm ngặt từ 0 đến 1. Mảng rỗng bật nội suy hai màu. Nếu không có trường này, lớp vẫn dùng hành vi cũ.
+- Worker tính tọa độ một lần khi cấu hình thay đổi. Khi phát, worker lấy mẫu bảng màu ở từng LED theo đường chạy và tích phân tốc độ. Hai bảng màu ở các mốc liền kề được lấy mẫu riêng, nên chúng có thể có số điểm khác nhau.
+- Worker chuyển màu đã lấy mẫu vào kênh màu đầu của renderTimed. Rust tiếp tục xử lý hiệu ứng, mặt nạ, hòa trộn, màu tô tay và sự kiện nguồn ảo. Lớp gradient mới dùng hiệu ứng màu tĩnh làm nền, chế độ screen và độ mờ 70%.

@@ -30,7 +30,10 @@ export type Effect = keyof typeof effectNames
 export const effectIds = Object.keys(effectNames) as Effect[]
 import { parseTrack, type Track } from './timeline'
 import type { RelayStep } from './relay'
+import { parseGradient, type ColorStop } from './gradient'
 export type Layer = {
+  gradient?: ColorStop[]
+  flow?: boolean
   relay?: RelayStep[]
   track?: Track
   id: string
@@ -421,6 +424,7 @@ export function parseConfig(input: unknown): StudioConfig {
   const layers = s.layers.map((l) => {
     valid(l && effectIds.includes(l.effect) && !ids.has(l.id))
     ids.add(title(l.id))
+    valid(l.flow === undefined || typeof l.flow === 'boolean')
     valid([l.colorA, l.colorB].every((v) => typeof v === 'string' && /^#[a-f\d]{6}$/i.test(v)))
     valid(
       typeof l.enabled === 'boolean' &&
@@ -436,6 +440,8 @@ export function parseConfig(input: unknown): StudioConfig {
     )
     return {
       ...(l.relay === undefined ? {} : { relay: parseRelay(l.relay) }),
+      ...(l.gradient === undefined ? {} : { gradient: parseGradient(l.gradient) }),
+      ...(l.flow === undefined ? {} : { flow: l.flow }),
       ...(l.track === undefined ? {} : { track: parseTrack(l.track) }),
       id: l.id,
       name: title(l.name),
