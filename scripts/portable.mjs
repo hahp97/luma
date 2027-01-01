@@ -40,6 +40,8 @@ for (const item of [
   'services/runtime/luma.node',
   'docs/first-light.luma-scene.json',
   'docs/Afterglow.luma-scene.json',
+  'docs/Midnight.luma-lcd.json',
+  'docs/Wonder-Vision.luma-lcd.json',
 ]) {
   cpSync(path.join(root, item), path.join(app, item), { recursive: true })
 }
@@ -48,6 +50,8 @@ mkdirSync(samples)
 for (const file of [
   'first-light.luma-scene.json',
   'Afterglow.luma-scene.json',
+  'Midnight.luma-lcd.json',
+  'Wonder-Vision.luma-lcd.json',
   'Midnight-Run.relay.json',
   'Chase-Alt.leopard.json',
 ])
@@ -64,6 +68,9 @@ writeFileSync(
   [
     'Luma ' + version + ' | Windows x64 | Virtual devices only',
     'Extract the entire folder to a writable location, then open Luma.exe.',
+    'Click English in the sidebar to switch languages. Select Tieng Viet to switch back.',
+    'For a 2400 x 1080 virtual canvas, click Wonder Vision in LCD Studio. Use Split or Swap sides.',
+    'Open LCD Studio > Import and choose Samples/Midnight.luma-lcd.json.',
     'Open Studio > Cảnh > Nhập JSON and choose Samples/Afterglow.luma-scene.json.',
     'Select Horizon > Designer and click the middle diamond to edit the eight-second palette.',
     'Settings and scenes are stored in the Data folder next to Luma.exe.',

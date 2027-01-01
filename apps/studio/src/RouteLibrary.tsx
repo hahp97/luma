@@ -1,3 +1,4 @@
+/** @jsxImportSource ../../hub/src/locale */
 import { useEffect, useRef, useState } from 'react'
 import { Bookmark, Download, Trash2, Upload, ArrowLeft } from 'lucide-react'
 import {
@@ -124,7 +125,7 @@ export function RouteLibrary({
                 <button title="Về thư viện tuyến" onClick={() => preview(null)}>
                   <ArrowLeft />
                 </button>
-                <strong>{file.name}</strong>
+                <strong translate="no">{file.name}</strong>
               </div>
               <p>
                 {plan.matched}/{file.steps.length} thiết bị khớp · {plan.extra} nối cuối · {plan.resized}{' '}
@@ -225,7 +226,7 @@ export function RouteLibrary({
                           title={'Mở tuyến ' + r.name}
                           onClick={() => preview(r)}
                         >
-                          {r.name} · {r.steps.length}
+                          <span translate="no">{r.name}</span> · {r.steps.length}
                         </button>
                         <button title={'Xuất tuyến ' + r.name} onClick={() => exportRoute(r)}>
                           <Download />

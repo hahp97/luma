@@ -1,0 +1,18 @@
+{
+  "format": "luma.lcd",
+  "version": 1,
+  "profile": {
+    "name": "Wonder Vision",
+    "size": 7,
+    "portrait": false,
+    "layout": "dual",
+    "caption": "LUMA",
+    "accent": "#53e4db",
+    "sync": false,
+    "brightness": 100,
+    "fit": "cover",
+    "photo": "",
+    "split": 50,
+    "swap": false
+  }
+}

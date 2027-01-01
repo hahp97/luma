@@ -1,3 +1,4 @@
+import { checkLCD } from './checkLCD'
 import { renderSample } from './sample'
 import { timeline } from '../../../packages/device-sdk/src/timeline'
 import { preflight } from './preflight'
@@ -212,6 +213,9 @@ async function smoke() {
     if (id === 'studio') await checkStudio(w, dir, windows.get('monitor')!)
     console.log(id, 'OK')
   }
+  // The Studio check closes Monitor to test release on window close.
+  await open('monitor')
+  await checkLCD(windows.get('display')!, windows.get('designer')!, Array.from(windows.values()), dir)
   const rgb = windows.get('rgb')!,
     fan = windows.get('fan')!
   const actions = await fan.webContents.executeJavaScript('(' + checkFan.toString() + ')()')

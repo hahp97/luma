@@ -1,3 +1,4 @@
+/** @jsxImportSource ../../hub/src/locale */
 import { useState } from 'react'
 import { hex, send, type PanelProps } from '../../../packages/ui/src'
 export default function RGB({ s }: PanelProps) {

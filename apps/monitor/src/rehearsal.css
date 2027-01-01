@@ -1,0 +1,36 @@
+.lab .rehearsal {
+  margin: 12px 0;
+  padding: 12px 16px;
+}
+.rehearsal summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.rehearsal summary::marker {
+  color: var(--violet);
+}
+.rehearsal .drill-options,
+.rehearsal .drill-status {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0;
+}
+.rehearsal .drill-status {
+  justify-content: space-between;
+  border-radius: 7px;
+  padding: 10px;
+  background: #11111b;
+}
+.rehearsal .drill-status b {
+  color: var(--mint);
+  font-variant-numeric: tabular-nums;
+}
+.rehearsal[data-stage='blocked'] .drill-status,
+.rehearsal[data-stage='lost'] .drill-status {
+  color: #ffc078;
+}
+.rehearsal .drill-options button[aria-pressed='true'] {
+  opacity: 1;
+}

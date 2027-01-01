@@ -1,3 +1,4 @@
+/** @jsxImportSource ../locale */
 import { useState, useRef, useEffect, useLayoutEffect } from 'react'
 import {
   Plus,

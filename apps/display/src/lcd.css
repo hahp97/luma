@@ -1,0 +1,234 @@
+.lcd-studio {
+  --lcd-line: #343044;
+  --lcd-panel: #181722;
+  --lcd-accent: #af8aff;
+  padding: 0;
+  overflow: hidden;
+  font-size: 13px;
+  background: var(--lcd-panel);
+  border-color: var(--lcd-line);
+  border-radius: 14px;
+  color: #edeaf6;
+  container-type: inline-size;
+}
+.lcd-studio b,
+.lcd-field {
+  font-weight: 600;
+}
+.lcd-studio button,
+.lcd-studio select,
+.lcd-studio input[type='text'] {
+  border: 1px solid #3a374d;
+  border-radius: 8px;
+  font:
+    500 13px 'Segoe UI',
+    sans-serif;
+  color: #eeecf7;
+  background: #242331;
+  padding: 7px 9px;
+  min-height: 32px;
+  min-width: 0;
+}
+.lcd-studio select,
+.lcd-studio input[type='text'] {
+  flex: 1;
+  background: #12121c;
+}
+.lcd-studio input[type='range'],
+.lcd-studio input[type='checkbox'] {
+  accent-color: #9560fb;
+}
+.lcd-studio input[type='range'] {
+  height: 17px;
+  width: 100%;
+  margin: 0;
+}
+.lcd-studio input[type='color'] {
+  width: 42px;
+  height: 28px;
+  padding: 0;
+}
+.lcd-studio button {
+  gap: 6px;
+  justify-content: center;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.lcd-studio :disabled {
+  opacity: 0.46;
+  cursor: default;
+}
+.lcd-studio svg {
+  width: 16px;
+  height: 16px;
+}
+.lcd-studio button:hover:not(:disabled) {
+  border-color: var(--lcd-accent);
+}
+.lcd-studio button[aria-pressed='true'] {
+  border-color: #936af3;
+  background: #39285e;
+  color: #f6f1ff;
+}
+.lcd-studio .lcd-primary {
+  background: #7438ed;
+  border-color: #934efe;
+  color: #fff;
+}
+.lcd-studio small {
+  font-size: 12px;
+  line-height: 1.4;
+  color: #a6a2b7;
+}
+.lcd-top,
+.lcd-line,
+.lcd-identity,
+.lcd-actions,
+.lcd-sync,
+.lcd-chip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.lcd-top,
+.lcd-line {
+  justify-content: space-between;
+}
+.lcd-top {
+  padding: 13px 18px;
+  border-bottom: 1px solid var(--lcd-line);
+  flex-wrap: wrap;
+}
+.lcd-identity {
+  font-size: 17px;
+  gap: 10px;
+}
+.lcd-identity svg {
+  color: var(--lcd-accent);
+  width: 19px;
+  height: 19px;
+}
+.lcd-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(265px, 32%);
+}
+.lcd-left {
+  display: grid;
+  grid-template-rows: minmax(325px, 1fr) auto;
+  min-width: 0;
+}
+.lcd-stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  padding: 43px 12px;
+  min-width: 0;
+  background:
+    radial-gradient(circle at 50% 50%, #6b40ae20, transparent 75%),
+    radial-gradient(circle, #706d872e 1px, transparent 1px) 0 0/19px 19px,
+    #10101a;
+}
+.lcd-chip,
+.lcd-resolution {
+  position: absolute;
+  top: 14px;
+  left: 18px;
+  color: #aaa6c2;
+  letter-spacing: 0.06em;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.lcd-resolution {
+  top: auto;
+  left: auto;
+  bottom: 13px;
+  right: 18px;
+}
+.lcd-chip i {
+  width: 6px;
+  height: 6px;
+  background: #6be5c0;
+  box-shadow: 0 0 8px #6be5c080;
+  border-radius: 50%;
+}
+.lcd-stage canvas {
+  display: block;
+  min-width: 0;
+  box-shadow:
+    0 0 0 5px #080810,
+    0 0 0 7px #39374a,
+    0 18px 42px #0006;
+  border-radius: 7px;
+  background: #070912;
+}
+.lcd-library,
+.lcd-tools,
+.lcd-field {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  min-width: 0;
+}
+.lcd-tools {
+  border-left: 1px solid var(--lcd-line);
+  padding: 17px;
+  gap: 11px;
+}
+.lcd-tools > b:not(:first-child),
+.lcd-field {
+  margin-top: 4px;
+}
+.lcd-tools output {
+  color: #c8b1fc;
+}
+.lcd-sync {
+  font-size: 12px;
+}
+.lcd-library {
+  border-top: 1px solid var(--lcd-line);
+  padding: 11px 16px;
+  gap: 7px;
+}
+.lcd-library .lcd-line span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lcd-modes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+@container (max-width:675px) {
+  .lcd-tools {
+    padding: 11px;
+  }
+  .lcd-studio button {
+    font-size: 12px;
+    padding: 6px;
+  }
+  .lcd-studio .lcd-library {
+    padding: 10px;
+  }
+  .lcd-studio .lcd-main {
+    grid-template-columns: minmax(0, 1fr) 245px;
+  }
+}
+@container (max-width:550px) {
+  .lcd-studio .lcd-main {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lcd-tools {
+    border-left: none;
+    border-top: 1px solid var(--lcd-line);
+  }
+}
+
+.lcd-modes [data-lcd='dual'] {
+  grid-column: 1/-1;
+}
+.lcd-studio .wonder-preset {
+  background: linear-gradient(115deg, #2d214c, #173431);
+  border-color: #555075;
+  color: #bff8f4;
+}

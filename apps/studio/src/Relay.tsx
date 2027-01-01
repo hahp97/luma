@@ -1,3 +1,4 @@
+/** @jsxImportSource ../../hub/src/locale */
 import { ArrowDown, ArrowUp, ArrowLeftRight, RotateCcw, Check } from 'lucide-react'
 import type { RelayStep, Segment } from '../../../packages/device-sdk/src/relay'
 import type { Scene } from '../../hub/src/editor/model'

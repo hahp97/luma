@@ -6,7 +6,7 @@ export const titles: Record<AppId, string> = {
   designer: 'Designer',
   hub: 'Hub',
   rgb: 'RGB',
-  display: 'Display',
+  display: 'LCD Studio',
   monitor: 'Monitor',
   fan: 'Fan',
   studio: 'Studio',

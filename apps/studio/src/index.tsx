@@ -1,3 +1,4 @@
+/** @jsxImportSource ../../hub/src/locale */
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type CSSProperties } from 'react'
 import {
   ArrowDown,
@@ -461,7 +462,7 @@ export default function Studio({ scene, led, device, notify }: Props) {
             </span>
             <div>
               <h2>Studio</h2>
-              <span>{config.name}</span>
+              <span translate="no">{config.name}</span>
             </div>
           </div>
           <div className="st-toolbar-actions">
@@ -809,7 +810,7 @@ export default function Studio({ scene, led, device, notify }: Props) {
               <ul>
                 {saved.map((item) => (
                   <li key={item.id}>
-                    <button title={'Mở ' + item.config.name} onClick={() => load(item.config)}>
+                    <button translate="no" title={'Mở ' + item.config.name} onClick={() => load(item.config)}>
                       <FolderOpen />
                       {item.config.name}
                       {item.author ? ' · ' + item.author : ''}
@@ -882,7 +883,7 @@ export default function Studio({ scene, led, device, notify }: Props) {
                 </button>
               </div>
               <p>
-                <strong>{pending.name}</strong> · {pending.layers.length} lớp
+                <strong translate="no">{pending.name}</strong> · {pending.layers.length} lớp
               </p>
               {missingTargets.length > 0 && (
                 <p className="st-warning">
@@ -974,7 +975,7 @@ export default function Studio({ scene, led, device, notify }: Props) {
                     title={'Sửa ' + item.name}
                     aria-pressed={layer.id === item.id}
                   >
-                    <b>{item.name}</b>
+                    <b translate="no">{item.name}</b>
                     <small>
                       {item.name === effectNames[item.effect]
                         ? Math.round(item.opacity * 100) +

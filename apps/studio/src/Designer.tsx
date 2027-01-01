@@ -1,3 +1,4 @@
+/** @jsxImportSource ../../hub/src/locale */
 import { useRef, useState } from 'react'
 import { Plus, Trash2, ArrowLeftRight, Diamond, Layers3 } from 'lucide-react'
 import {

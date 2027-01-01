@@ -24,6 +24,16 @@ export async function checkManager(w: BrowserWindow, dir: string) {
     await wait(130)
   }
   await check("m.mode==='simulation'&&m.rate===24&&m.bytes===0")
+  await run("document.querySelector('.rehearsal summary').click()")
+  for (const stage of ['identified', 'claimed', 'static', '12', '18', '24', 'lost', 'idle']) {
+    const action = stage === 'idle' ? 'reset' : stage === 'lost' ? 'loss' : 'next'
+    await run(`document.querySelector('[data-drill="${action}"]').click()`)
+    await check(
+      `document.querySelector('.rehearsal').dataset.stage==='${stage}'&&m.bytes===0&&m.mode==='simulation'`,
+    )
+    if (stage === '24') await capture(w, dir, 'rehearsal')
+  }
+  await run("document.querySelector('.rehearsal summary').click()")
   await click('Kiểm tra giao thức')
   await check(
     "document.querySelectorAll('.offline-results div').length===7&& !document.querySelector('.offline-results').textContent.includes('✕')&&m.bytes===0",

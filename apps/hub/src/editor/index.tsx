@@ -1,3 +1,4 @@
+/** @jsxImportSource ../locale */
 import { useState, useEffect, useRef, lazy, Suspense } from 'react'
 import {
   LayoutGrid,
@@ -45,6 +46,8 @@ import { version } from '../../../../package.json'
 import './editor.css'
 import './signals.css'
 import { studioLayout } from './layout'
+import { LanguageSwitch, useLanguage } from '../locale/language'
+const LCD = lazy(() => import('../../../display/src'))
 const Studio = lazy(() => import('../../../studio/src'))
 const key = 'luma.workspace.1'
 function restore(): Scene {
@@ -56,6 +59,8 @@ function restore(): Scene {
 }
 type Dialog = 'library' | 'settings' | 'add' | 'reset' | 'apply' | null
 export default function Designer({ standalone = false }: { standalone?: boolean }) {
+  const language = useLanguage()
+  const [lcd, display] = useState(false)
   const [studio, openStudio] = useState(standalone)
   const [scene, store] = useState<Scene>(restore),
     [ids, pick] = useState(() => scene.fans.slice(0, 3).map((f) => f.id))
@@ -220,7 +225,7 @@ export default function Designer({ standalone = false }: { standalone?: boolean 
         e.stopPropagation()
         modal(null)
       }
-      if (e.ctrlKey && e.key.toLowerCase() === 's') {
+      if (!lcd && e.ctrlKey && e.key.toLowerCase() === 's') {
         e.preventDefault()
         save()
       }
@@ -263,46 +268,85 @@ export default function Designer({ standalone = false }: { standalone?: boolean 
         openStudio(true)
       },
     ],
-    [Monitor, 'Màn hình', () => window.luma.open('display')],
+    [
+      Monitor,
+      'LCD Studio',
+      () => {
+        modal(null)
+        display(true)
+      },
+    ],
     [FanIcon, 'Tản nhiệt', () => window.luma.open('fan')],
     [Layers, 'Thư viện', () => modal('library')],
     [Activity, 'Hub ảo', () => window.luma.open('monitor')],
   ] as const
   const off = scene.fans.filter((f) => f.port < 0).length
+  const menu = (
+    <nav>
+      <button title="Thu gọn thanh bên" className="brand" onClick={() => collapse(!collapsed)}>
+        <i />
+        <i />
+        <i />
+        <strong>LUMA</strong>
+      </button>
+      {nav.map(([Icon, name, action], i) => (
+        <button
+          key={name}
+          title={name}
+          className={
+            (i === (lcd ? 5 : studio ? 4 : builder ? 1 : signals ? 3 : 2) && !dialog) ||
+            (i === 7 && dialog === 'library')
+              ? 'here'
+              : ''
+          }
+          onClick={() => {
+            if ([1, 2, 3, 4, 7].includes(i)) display(false)
+            action()
+          }}
+        >
+          <Icon />
+          <span>{name}</span>
+        </button>
+      ))}
+      <div className="spacer" />
+      <LanguageSwitch />
+      <button
+        title="Cài đặt"
+        onClick={() => {
+          display(false)
+          modal('settings')
+        }}
+      >
+        <Settings />
+        <span>Cài đặt</span>
+      </button>
+    </nav>
+  )
+  const cls = 'editor ' + (collapsed ? 'compact' : '')
+  const appId = standalone ? 'studio' : 'designer'
+  if (lcd)
+    return (
+      <div data-app={appId} className="lcd-page">
+        <div className={cls + ' lcd-sidebar'}>{menu}</div>
+        <div className="shell lcd-shell">
+          <main>
+            <header>
+              <h1>LCD Studio</h1>
+              <span className="tag">
+                <Box size={15} /> Thiết bị ảo
+              </span>
+            </header>
+            <Suspense fallback={<section>Đang tải…</section>}>
+              <LCD s={device} />
+            </Suspense>
+            <footer>Chỉ mô phỏng · Không kết nối phần cứng</footer>
+          </main>
+        </div>
+      </div>
+    )
   return (
-    <div
-      className={'editor ' + (collapsed ? 'compact' : '')}
-      data-app={standalone ? 'studio' : 'designer'}
-    >
-      <nav>
-        <button title="Thu gọn thanh bên" className="brand" onClick={() => collapse(!collapsed)}>
-          <i />
-          <i />
-          <i />
-          <strong>LUMA</strong>
-        </button>
-        {nav.map(([Icon, name, action], i) => (
-          <button
-            key={name}
-            title={name}
-            className={
-              (i === (studio ? 4 : builder ? 1 : signals ? 3 : 2) && !dialog) ||
-              (i === 7 && dialog === 'library')
-                ? 'here'
-                : ''
-            }
-            onClick={action}
-          >
-            <Icon />
-            <span>{name}</span>
-          </button>
-        ))}
-        <div className="spacer" />
-        <button title="Cài đặt" onClick={() => modal('settings')}>
-          <Settings />
-          <span>Cài đặt</span>
-        </button>
-      </nav>
+    <div className={cls} data-app={appId}>
+      {menu}
       <header>
         <div className="crumb">
           <button title="Ẩn / hiện thanh bên" onClick={() => collapse(!collapsed)}>
@@ -438,6 +482,10 @@ export default function Designer({ standalone = false }: { standalone?: boolean 
             </div>
             {dialog === 'settings' ? (
               <>
+                <div className="line">
+                  <span>{language === 'en' ? 'Language' : 'Ngôn ngữ'}</span>
+                  <LanguageSwitch />
+                </div>
                 <p>
                   Tất cả thao tác chỉ chạy trên thiết bị ảo. Bố trí được lưu tự động trên máy. Mẫu đang
                   chỉnh chỉ được lưu khi bấm “Lưu mẫu” hoặc thêm vào sơ đồ.
@@ -535,7 +583,7 @@ export default function Designer({ standalone = false }: { standalone?: boolean 
                 {scene.templates.map((t) => (
                   <div key={t.id} className="line library">
                     <div>
-                      <b>{t.name}</b>
+                      <b translate="no">{t.name}</b>
                       <small>
                         {count(t)} LED · {scene.fans.filter((f) => f.model === t.id).length} thiết bị
                       </small>

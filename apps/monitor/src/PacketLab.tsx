@@ -1,3 +1,4 @@
+/** @jsxImportSource ../../hub/src/locale */
 import { memo, useEffect, useRef, useState } from 'react'
 import { Download, Upload, Pause, Play, X, RefreshCw, ShieldCheck } from 'lucide-react'
 import { maxBytes, replay, rgbOffset } from '../../../drivers/virtual/src/replay'
@@ -6,7 +7,9 @@ import './packet.css'
 
 const byte = (x: number) => x.toString(16).padStart(2, '0').toUpperCase()
 type Clip = ReturnType<typeof replay>
+import {useLanguage} from '../../hub/src/locale/language'
 export const PacketLab = memo(function PacketLab({ id, close }: { id: number; close: () => void }) {
+ useLanguage()
   const dialog = useRef<HTMLDialogElement>(null),
     input = useRef<HTMLInputElement>(null)
   const [clip, setClip] = useState<Clip | null>(null),

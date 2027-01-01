@@ -1,0 +1,16 @@
+{
+  "format": "luma.lcd",
+  "version": 1,
+  "profile": {
+    "name": "Midnight",
+    "size": 0,
+    "portrait": false,
+    "layout": "dashboard",
+    "caption": "MIDNIGHT",
+    "accent": "#86A8FF",
+    "sync": false,
+    "brightness": 92,
+    "fit": "cover",
+    "photo": ""
+  }
+}

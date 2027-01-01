@@ -1,3 +1,4 @@
+/** @jsxImportSource ../locale */
 import { useEffect, useState, useRef, useMemo } from 'react'
 import {
   Circle,

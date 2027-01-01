@@ -1,3 +1,4 @@
+/** @jsxImportSource ../../hub/src/locale */
 import { useState } from 'react'
 import {
   Activity,
@@ -23,6 +24,7 @@ import {
 import { Strip, send, type PanelProps } from '../../../packages/ui/src'
 import { rates, type ManagerCommand, type Trace } from '../../../packages/device-sdk/src/manager'
 import './monitor.css'
+import Rehearsal from './Rehearsal'
 import { PacketLab } from './PacketLab'
 
 const names = { simulation: 'Mô phỏng', standby: 'Chờ kết nối', exclusive: 'Độc quyền LED' }
@@ -136,6 +138,7 @@ export default function Monitor({ s }: PanelProps) {
           )}
         </div>
       </div>
+      <Rehearsal key={id} />
       {issue && (
         <div role="status" className="lab-alert">
           <AlertTriangle />

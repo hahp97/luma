@@ -1,3 +1,4 @@
+/** @jsxImportSource ../../hub/src/locale */
 import { paint } from '../../../packages/device-sdk/src/gradient'
 import { emptyTrack, type Track, type Key } from '../../../packages/device-sdk/src/timeline'
 import type { Layer, StudioConfig } from '../../../packages/device-sdk/src/studio'
@@ -46,7 +47,7 @@ export function Timeline({ config, layer, time, select, seek, change }: Props) {
       <div className="tracklist">
         {config.layers.map((l) => (
           <div key={l.id} className={'track ' + (l.id === layer.id ? 'current' : '')}>
-            <button onClick={() => select(l.id)}>{l.name}</button>
+            <button translate="no" onClick={() => select(l.id)}>{l.name}</button>
             <div
               className="lane"
               onClick={(e) => {

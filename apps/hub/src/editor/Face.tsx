@@ -1,3 +1,4 @@
+/** @jsxImportSource ../locale */
 import { useMemo } from 'react'
 import { dots, label, type Dot, type Template } from './model'
 export type FaceProps = {

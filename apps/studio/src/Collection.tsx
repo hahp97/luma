@@ -1,3 +1,5 @@
+/** @jsxImportSource ../../hub/src/locale */
+import {useLanguage} from '../../hub/src/locale/language'
 import { memo, useEffect, useState, useRef } from 'react'
 import { Star, X, Pause, Play, Search } from 'lucide-react'
 import { presets, type StudioConfig } from '../../../packages/device-sdk/src/studio'
@@ -250,6 +252,7 @@ export const Collection = memo(function Collection({
   close: () => void
   apply: (p: StudioConfig) => void
 }) {
+  useLanguage()
   const dialog = useRef<HTMLDialogElement>(null)
   const [selected, choose] = useState(13),
     [playing, play] = useState(true),

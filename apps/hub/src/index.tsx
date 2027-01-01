@@ -1,3 +1,5 @@
+/** @jsxImportSource ./locale */
+import { LanguageSwitch, useLanguage } from './locale/language'
 import { createRoot } from 'react-dom/client'
 import { lazy, Suspense } from 'react'
 import {
@@ -36,7 +38,7 @@ const pages = modules.filter((id) => id !== 'hub')
 const descriptions = {
   designer: 'Tạo mẫu quạt và bố trí LED',
   rgb: 'Tô màu từng bóng',
-  display: 'Đổi chữ trên màn hình',
+  display: 'Thiết kế màn hình LCD ảo',
   monitor: 'Quyền điều khiển, FPS và nhật ký hub ảo',
   fan: 'Thử các chế độ PWM',
   studio: 'Phối lớp và hiệu ứng LED',
@@ -99,6 +101,7 @@ function Hub({ s }: PanelProps) {
   )
 }
 function App() {
+  useLanguage()
   const s = useDevice()
   if (id === 'designer' || id === 'studio') return null
   const Panel = id === 'hub' ? Hub : panels[id]
@@ -124,6 +127,7 @@ function App() {
             </button>
           )
         })}
+        <LanguageSwitch />
         <small>v{version} · Virtual</small>
       </aside>
       <main>

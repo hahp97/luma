@@ -1,3 +1,4 @@
+/** @jsxImportSource ../../hub/src/locale */
 import { send, type PanelProps } from '../../../packages/ui/src'
 import { modes } from '../../../packages/device-sdk/src'
 const labels = { independent: 'PWM độc lập', shared: 'PWM chung', first: 'Chỉ cổng 1' }

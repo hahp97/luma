@@ -2,15 +2,42 @@
 
 **A desktop lighting studio for addressable RGB layouts.** Build fans and power cable covers from individual lighting zones, arrange devices on a shared canvas, and animate the result with a Rust rendering engine.
 
-**Version 0.7.0 · Virtual devices only · Vietnamese interface**
+**Version 0.8.0 · Virtual devices only · English and Vietnamese**
 
 Luma runs locally. It does not enumerate USB devices, open serial ports, adjust physical fans, or communicate with vendor software. The Leopard profile models five virtual ports with 280 RGB addresses. Its behavior has not been verified on a physical controller.
 
 ![Afterglow playing across ten virtual fans in Luma Studio](docs/afterglow.png)
 
+## LCD Studio
+
+Open **LCD Studio** in the sidebar and import [Midnight](docs/Midnight.luma-lcd.json). Choose a dashboard, clock, text or photo layout. Try the eight canvas sizes from 240 × 240 to 2400 × 1080 and rotate the canvas to check portrait layouts. The clock follows local time. Temperature and load are simulated.
+
+![Midnight dashboard in LCD Studio](docs/lcd-studio.png)
+
+- Adjust brightness and accent color, or sync the accent with the virtual lighting.
+- Load a local PNG, JPEG or WebP image and choose how it fits the screen.
+- Save up to 12 named profiles within local storage limits. A JSON export includes the profile's embedded picture. Review it before sharing.
+- Export a PNG at the chosen pixel dimensions. No frames leave the app for a physical display.
+
+### Thermalright Wonder Vision
+
+Choose **LCD Studio → Wonder Vision** to adapt the current draft, or import [Wonder Vision](docs/Wonder-Vision.luma-lcd.json) for a clean start. The preset uses the 2400 × 1080 resolution listed by Thermalright for the [360 UB](https://www.thermalright.com/product/wonder-vision-360-ub-argb-white/) and [360 Turbo](https://www.thermalright.com/product/wonder-vision-360-turbo-argb-black/).
+
+![Dual panel canvas with simulated CPU readings and a local clock](docs/wonder-vision.png)
+
+**Dual panel** places simulated CPU readings on one side and a clock on the other. Adjust **Split** between 35% and 65% to keep content clear of the bend. The midpoint is a starting value, not a measured hardware boundary. **Swap sides** reverses the panels. Rotation stacks them vertically. Export a full-resolution PNG or a reusable Luma JSON profile. The app does not detect the cooler, send USB frames or control the pump.
+
+### Rehearse a Leopard connection
+
+In **Virtual hub → Leopard connection rehearsal**, select a scenario. The known profile steps through identification, exclusive ownership, a static color at 5% and 12, 18 and 24 FPS. Try a busy vendor utility, an ambiguous device, an unknown revision or an unavailable lock to see why a session would stop. Simulate a lost connection to test manual recovery. The exercise calculates byte counts independently of the running virtual hub.
+
+See the [Leopard connection plan](docs/leopard-connection-plan.md) for the evidence needed before testing a real hub, how to avoid contention with vendor software and why LCD output needs separate verification.
+
 ## Windows x64 portable build
 
-If you have the locally built **Luma-0.7.0-win-x64.zip**, extract the entire folder to a writable location and open **Luma.exe**. Keep the other files next to the executable. The unsigned portable build includes Electron and the native renderer. It needs no Node.js or Rust installation.
+If you have the locally built **Luma-0.8.0-win-x64.zip**, extract the entire folder to a writable location and open **Luma.exe**. Keep the other files next to the executable. The unsigned portable build includes Electron and the native renderer. It needs no Node.js or Rust installation.
+
+The interface starts in Vietnamese. Select **English** in the sidebar to switch all open windows. Select **Tiếng Việt** to switch back. Luma remembers the choice locally. The Vietnamese menu names below follow the default language.
 
 Open **Studio → Cảnh → Nhập JSON**, select **Samples/Afterglow.luma-scene.json**, then **Mở cảnh**. Select the **Horizon** layer, open **Designer** and select the middle diamond to edit the warm palette at eight seconds. Use **Lưu** to save the scene locally.
 
@@ -27,7 +54,7 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-To create the Windows archive, close Luma and run `pnpm portable` on Windows x64 with `tar.exe` available. The build writes the ZIP to `dist/`. The archive includes the four public sample files, runtime and third-party notices. It excludes local profiles, test captures and the developer toolchain.
+To create the Windows archive, close Luma and run `pnpm portable` on Windows x64 with `tar.exe` available. The build writes the ZIP to `dist/`. The archive includes the six public sample files, runtime and third-party notices. It excludes local profiles, test captures and the developer toolchain.
 
 After the first build, run `pnpm start` to open Designer or `pnpm start --app=studio` to launch Studio directly. The optional Windows launcher `luma.cmd` uses the local toolchain under `.tools` when available. The repository excludes that toolchain and all generated binaries.
 
@@ -148,7 +175,7 @@ In Monitor, claim **A** and **B** separately. Both receivers mirror the same fiv
 | Monitor | Inspect RGB frames, traffic, dropped updates, and connection state. Simulate an occupied port, bad packet, timeout, or disconnect. |
 | RGB | Assign colors directly to virtual ports and individual LEDs. |
 | Fan | Explore independent, shared, and first-channel PWM models. The values are simulated duty cycles. |
-| Display | Preview text on a simulated display. |
+| LCD Studio | Design virtual dashboards, clocks, text and photo screens. Export JSON or PNG. |
 | Hub | Open the other workspaces in separate windows sharing one runtime. |
 
 ### Mapping and calibration
