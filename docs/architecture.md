@@ -1,4 +1,4 @@
-# Kiến trúc Luma 0.7.0-alpha.6
+# Kiến trúc Luma 0.7.0
 
 ## Luồng dữ liệu
 
@@ -99,3 +99,9 @@ Sau khi build, chạy `.\luma.cmd bench` hoặc `pnpm bench`. Mỗi lượt đo 
 - Hai màu đầu và cuối của lớp là hai đầu gradient. Mảng gradient chứa tối đa 10 điểm bên trong, có tọa độ tăng nghiêm ngặt từ 0 đến 1. Mảng rỗng bật nội suy hai màu. Nếu không có trường này, lớp vẫn dùng hành vi cũ.
 - Worker tính tọa độ một lần khi cấu hình thay đổi. Khi phát, worker lấy mẫu bảng màu ở từng LED theo đường chạy và tích phân tốc độ. Hai bảng màu ở các mốc liền kề được lấy mẫu riêng, nên chúng có thể có số điểm khác nhau.
 - Worker chuyển màu đã lấy mẫu vào kênh màu đầu của renderTimed. Rust tiếp tục xử lý hiệu ứng, mặt nạ, hòa trộn, màu tô tay và sự kiện nguồn ảo. Lớp gradient mới dùng hiệu ứng màu tĩnh làm nền, chế độ screen và độ mờ 70%.
+
+## Bản 0.7.0 · Windows x64
+
+- Lệnh pnpm portable tạo ZIP từ Electron cục bộ, giao diện đã build, ba bundle runtime, module Rust, các tệp mẫu và thông báo giấy phép. Bản chạy từ ZIP dùng thư mục Data cạnh Luma.exe. Bản chạy từ source vẫn dùng .cache/local và bài thử chỉ dùng hồ sơ smoke riêng.
+- Đã kiểm tra cả source và bản giải nén với bảy cửa sổ ảo. Bài thử mở cảnh Afterglow, chọn lớp Horizon và kiểm tra mốc 8 giây. Thêm mốc cho lớp màu thường giữ nguyên trạng thái không có gradient.
+- Phép đo 10 giây trên 280 địa chỉ cho 240 khung ở cả một và bốn lớp. Với bốn lớp có gradient chuyển động, khoảng thời gian khung ở phân vị 95 là 43,99 ms. Tiến trình đo dùng 95,2 MiB RSS và 3,44% một lõi CPU. Đây là tốc độ bộ phát trên máy thử, không phải kết quả đo thiết bị thật.

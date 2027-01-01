@@ -54,6 +54,13 @@ export async function checkStudio(w: BrowserWindow, dir: string, monitor: Browse
   await click('Áp dụng')
   await status("s.studio.config.name==='Rotor' && s.studio.playing && s.manager.rate===24")
   await click('Effect Designer')
+  await click('Về đầu')
+  await click('Thêm mốc')
+  await status(
+    's.studio.config.layers[0].track?.keys.length===1&&!s.studio.config.layers[0].track.keys[0].gradient',
+  )
+  await click('Xóa mốc')
+  await status('s.studio.config.layers[0].track.keys.length===0')
   await click('Thêm lớp gradient')
   await status('s.studio.config.layers.at(-1).gradient?.length===2')
   await click('Về đầu')
@@ -195,6 +202,22 @@ export async function checkStudio(w: BrowserWindow, dir: string, monitor: Browse
   await click('Đánh thức')
   await status("s.studio.event==='wake'&&s.studio.progress>0")
   await status("s.studio.event==='normal'&&s.studio.playing&&s.frame.flat().some(Boolean)")
+  await click('Thư viện cảnh')
+  const afterglow = fs.readFileSync(path.join(dir, '../../docs/Afterglow.luma-scene.json'), 'utf8')
+  await run(
+    `(()=>{const el=document.querySelector('.st-dialog input[type=file]'),dt=new DataTransfer();dt.items.add(new File([${JSON.stringify(afterglow)}],'Afterglow.json',{type:'application/json'}));el.files=dt.files;el.dispatchEvent(new Event('change',{bubbles:true}))})()`,
+  )
+  await until("!!document.querySelector('.st-dialog .prime')")
+  await run("document.querySelector('.st-dialog .prime').click()")
+  await status(
+    "s.studio.config.name==='Afterglow'&&s.studio.config.layers[0].track.keys.length===3&&s.studio.playing",
+  )
+  await click('Effect Designer')
+  await click('Sửa Horizon')
+  await click('Mốc 8.00 s')
+  await until("document.querySelector('.fx-editor strong')?.textContent.includes('8.00')")
+  await capture(w, dir, 'afterglow')
+  await click('Effect Designer')
   await click('Thư viện cảnh')
   const example = fs.readFileSync(path.join(dir, '../../docs/first-light.luma-scene.json'), 'utf8')
   await run(

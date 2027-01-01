@@ -27,7 +27,12 @@ const windows = new Map<AppId, BrowserWindow>()
 const nativePath = path.join(root, 'services/runtime/luma.node')
 const device = new VirtualDevice(require(nativePath).renderFrame)
 const target = process.argv.find((a) => a.startsWith('--app='))?.slice(6) as AppId
-app.setPath('userData', path.join(root, '.cache', check ? 'smoke' : 'local'))
+const userData =
+  app.isPackaged && !check
+    ? path.join(path.dirname(process.execPath), 'Data')
+    : path.join(root, '.cache', check ? 'smoke' : 'local')
+fs.mkdirSync(userData, { recursive: true })
+app.setPath('userData', userData)
 app.disableHardwareAcceleration()
 app.commandLine.appendSwitch('disable-background-networking')
 const configPath = path.join(app.getPath('userData'), 'studio-v1.json')

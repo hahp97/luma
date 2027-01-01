@@ -2,13 +2,21 @@
 
 **A desktop lighting studio for addressable RGB layouts.** Build fans and power cable covers from individual lighting zones, arrange devices on a shared canvas, and animate the result with a Rust rendering engine.
 
-**Version 0.7.0-alpha.6 · Virtual devices only · Vietnamese interface**
+**Version 0.7.0 · Virtual devices only · Vietnamese interface**
 
 Luma runs locally. It does not enumerate USB devices, open serial ports, adjust physical fans, or communicate with vendor software. The Leopard profile models five virtual ports with 280 RGB addresses. Its behavior has not been verified on a physical controller.
 
-![First Light playing across ten fans in the Luma 0.6 timeline](docs/first-light.png)
+![Afterglow playing across ten virtual fans in Luma Studio](docs/afterglow.png)
 
-## Quick start
+## Windows x64 portable build
+
+If you have the locally built **Luma-0.7.0-win-x64.zip**, extract the entire folder to a writable location and open **Luma.exe**. Keep the other files next to the executable. The unsigned portable build includes Electron and the native renderer. It needs no Node.js or Rust installation.
+
+Open **Studio → Cảnh → Nhập JSON**, select **Samples/Afterglow.luma-scene.json**, then **Mở cảnh**. Select the **Horizon** layer, open **Designer** and select the middle diamond to edit the warm palette at eight seconds. Use **Lưu** to save the scene locally.
+
+The portable app stores its settings and scenes in **Data** next to the executable. The development workspace uses a separate profile. Keep your Data folder private and export scenes as JSON when moving between profiles. The ZIP is a local build artifact. To produce it from this repository, follow the steps below.
+
+## Build from source
 
 Use Node.js 22.12+ or 24+, pnpm 10.32.1, and stable Rust with a platform linker. On Windows, the MSVC toolchain requires the Visual Studio C++ Build Tools. The GNU toolchain requires compatible binutils.
 
@@ -18,6 +26,8 @@ cd luma
 pnpm install --frozen-lockfile
 pnpm dev
 ```
+
+To create the Windows archive, close Luma and run `pnpm portable` on Windows x64 with `tar.exe` available. The build writes the ZIP to `dist/`. The archive includes the four public sample files, runtime and third-party notices. It excludes local profiles, test captures and the developer toolchain.
 
 After the first build, run `pnpm start` to open Designer or `pnpm start --app=studio` to launch Studio directly. The optional Windows launcher `luma.cmd` uses the local toolchain under `.tools` when available. The repository excludes that toolchain and all generated binaries.
 
@@ -30,7 +40,7 @@ After the first build, run `pnpm start` to open Designer or `pnpm start --app=st
 3. Open **Hub ảo** from Designer. Select **Chuyển sang chờ → Nhận quyền LED** to start an exclusive session with the emulator. Compare the incoming strips with your layout.
 4. Use **Nhả quyền** or close Monitor to end the session. Studio can continue playing in another open window.
 
-## Effect Designer · 0.7 alpha 6
+## Effect Designer
 
 ![Editing a gradient keyframe over a second layer in Studio](docs/effect-designer.png)
 
@@ -43,7 +53,7 @@ Open **Studio → Designer**. Try [Afterglow](docs/Afterglow.luma-scene.json) fr
 
 On an existing effect the gradient supplies the first color at each LED. Effects that generate their own colors may ignore it. For a pure gradient, use the dedicated gradient layer.
 
-## Power cable covers · 0.7 alpha 3
+## Power cable covers
 
 ![Designer preview of a four-lane power cable cover](docs/cable-shape.png)
 
@@ -70,7 +80,7 @@ With ten stock fans, the Main 24p and VGA 8p covers fill all 280 virtual address
 
 Open **Studio → Fan Collection → Relay** to try **Relay Comet**, **Return Pulse**, or **Circuit Storm**. These are full scenes. To keep your existing layers, set **Đường chạy → Quạt → Dây nguồn** on a path-based effect such as Meteor. By default, the route visits selected fan addresses first, then selected cable addresses. Each group follows port and address order. Turn the direction to 180° to reverse the motion. With only one group present, the effect runs on that group alone.
 
-### Custom Relay routes · 0.7 alpha 4
+### Custom Relay routes
 
 ![Studio showing the numbered route through fans and power cable covers](docs/relay-route.png)
 
@@ -80,7 +90,7 @@ Open **Studio → Fan Collection → Relay** to try **Relay Comet**, **Return Pu
 
 Routes use device IDs from the current layout. Missing or out-of-scope devices are skipped. Any newly eligible devices follow the saved stops in default order. Editing a route replaces its list with the devices currently in scope. Changing the route leaves virtual port assignments and address ranges intact.
 
-### Reusable routes · 0.7 alpha 5
+### Reusable routes
 
 ![Reviewing a saved Relay route in Luma Studio](docs/route-library.png)
 
@@ -92,7 +102,7 @@ Open **Xếp thứ tự Relay → Tuyến đã lưu** on a Relay layer. Name the
 
 In Monitor, **Kiểm tra giao thức** runs seven checks on disposable receivers. These cover packet fixtures, invalid input, both ownership orders, the 24 FPS limit, duplicate suppression, and timeout recovery. Passing these checks validates the emulator only. Hardware timing, wiring and vendor lock behavior remain unverified.
 
-## Packet Lab · 0.7 alpha
+## Packet Lab
 
 ![Packet Lab highlighting the RGB bytes for LED 6 on port 3](docs/packet-lab.png)
 
@@ -106,7 +116,7 @@ Play a scene and claim a virtual receiver in Monitor. Open **Packet Lab** to fre
 
 This tool tests the simulated packet format. It cannot establish physical device compatibility, firmware behavior, or safe hardware timing.
 
-## Lighting Designer · 0.6
+## Lighting Designer
 
 **Fan Builder.** In **Thiết bị**, choose a square or circular frame, 5–13 blades, and a hub radius. The **Ảnh** option restores the fixed reference photo. These appearance settings travel with fan templates. Changing the shell preserves LED addresses. Drag fans in **Ánh sáng** to snap to nearby edges and centers. Hold Alt during a drag to bypass snapping.
 
@@ -180,6 +190,7 @@ The emulator accepts a 34-byte layout followed by 849-byte RGB frames. It has no
 | `pnpm test` | Run Rust and Node tests after building |
 | `pnpm smoke` | Exercise seven hidden Electron windows using isolated storage |
 | `pnpm verify` | Run type checks, build, tests, and smoke checks |
+| `pnpm portable` | Build a Windows x64 ZIP from the local workspace |
 | `pnpm bench` | Measure worker throughput, frame intervals, process memory, CPU usage, and virtual bandwidth limits at 8–64 KiB/s |
 
 Close running Luma windows before rebuilding on Windows so the native module can be replaced. User data lives in `.cache/local`. Smoke tests use `.cache/smoke` and write screenshots to `.cache/checks`.

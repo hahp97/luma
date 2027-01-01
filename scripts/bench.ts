@@ -2,7 +2,8 @@ import { defaultRate } from '../packages/device-sdk/src/manager'
 import { Player } from '../services/runtime/src/player'
 import { compile, capacities } from '../packages/device-sdk/src/compile'
 import { DeviceManager } from '../services/runtime/src/deviceManager'
-import { makeLayer } from '../packages/device-sdk/src/studio'
+import { timeline } from '../packages/device-sdk/src/timeline'
+import { makeLayer, type StudioConfig } from '../packages/device-sdk/src/studio'
 import { fileURLToPath } from 'node:url'
 import { setTimeout as sleep } from 'node:timers/promises'
 const base = new URL('../services/runtime/', import.meta.url)
@@ -21,16 +22,26 @@ const seconds = Number(process.argv[2] ?? 60)
 if (!Number.isFinite(seconds) || seconds < 1 || seconds > 600)
   throw Error('Expected seconds from 1 to 600')
 for (const n of [1, 4]) {
-  const result = compile(points, {
+  const scene: StudioConfig = {
     name: 'Bench',
     duration: 20,
     layers: [
       { ...makeLayer('meteor'), path: 'relay' as const },
-      makeLayer('aurora'),
+      {
+        ...makeLayer('static'),
+        flow: true,
+        gradient: [
+          { at: 0.2, color: '#ff0088' },
+          { at: 0.65, color: '#00aaee' },
+        ],
+        blend: 'screen' as const,
+        opacity: 0.65,
+      },
       { ...makeLayer('counter'), target: 'cables' },
       { ...makeLayer('shower'), path: 'relay' as const },
     ].slice(0, n),
-  })
+  }
+  const result = compile(points, scene)
   const samples: number[] = []
   const player = new Player(
     fileURLToPath(new URL('luma.node', base)),
@@ -41,7 +52,7 @@ for (const n of [1, 4]) {
     fileURLToPath(new URL('dist/effectWorker.cjs', base)),
   )
   try {
-    player.configure(result.points, result.layers, 20)
+    player.configure(result.points, result.layers, scene.duration, timeline(points, scene))
     player.activate()
     await sleep(1000)
     samples.length = 0

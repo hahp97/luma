@@ -107,7 +107,7 @@ export function Designer({ layer, time, duration, playing, full, seek, patch, ad
     if (tr.keys.some((k) => Math.abs(k.at - at) < 0.00005)) return
     store([
       ...tr.keys,
-      { ...base, gradient: base.gradient ?? [], opacity: layer.opacity, speed: layer.speed, at },
+      { ...base, gradient: base.gradient, opacity: layer.opacity, speed: layer.speed, at },
     ])
   }
   return (

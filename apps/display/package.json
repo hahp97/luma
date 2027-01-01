@@ -1,6 +1,6 @@
 {
   "name": "@luma/display",
   "private": true,
-  "version": "0.7.0-alpha.6",
+  "version": "0.7.0",
   "type": "module"
 }
