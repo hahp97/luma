@@ -24,8 +24,17 @@ const service = `
 const shortcuts = `
 <Shortcut Id="StartLuma" Directory="ProgramMenuFolder" Name="Luma" WorkingDirectory="LumaDir"
  Advertise="yes" Icon="LumaIcon.exe" IconIndex="0" />
-<Shortcut Id="DesktopLuma" Directory="DesktopFolder" Name="Luma" WorkingDirectory="LumaDir"
- Advertise="yes" Icon="LumaIcon.exe" IconIndex="0" />`
+`
+const preferences = `
+<Component Id="DesktopLink" Win64="yes" Guid="*">
+  <Shortcut Id="DesktopLuma" Directory="DesktopFolder" Name="Luma" WorkingDirectory="LumaDir"
+    Target="[LumaDir]Luma.exe" Icon="LumaIcon.exe" IconIndex="0" />
+  <RegistryValue Root="HKCU" Key="Software\\Luma\\Setup" Name="DesktopIcon" Type="integer" Value="1" KeyPath="yes" />
+</Component>
+<Component Id="LaunchAtLogin" Win64="yes" Guid="*">
+  <RegistryValue Root="HKCU" Key="Software\\Microsoft\\Windows\\CurrentVersion\\Run" Name="Luma"
+    Type="string" Value="&quot;[LumaDir]Luma.exe&quot; --luma-login" KeyPath="yes" />
+</Component>`
 
 function files(root, relative = '') {
   return readdirSync(path.join(root, relative), { withFileTypes: true })
@@ -54,9 +63,9 @@ export function createInstaller(dir, output, version) {
     notes,
     String.raw`{\rtf1\ansi\deff0{\fonttbl{\f0 Segoe UI;}}\f0\fs20
 \b Luma for Windows x64\b0\par
-Install Luma and its Start menu and desktop shortcuts for all users. Close Luma before upgrading. Your work stays in your Windows profile.\par\par
+Install Luma for all users and add a Start menu shortcut. Close Luma before upgrading. Your work stays in your Windows profile.\par\par
 \b CPU temperature\b0\par
-Setup registers a local on-demand service for Intel CPU temperature. It stops when idle. The signed PawnIO driver is a separate, optional install from pawnio.eu. Luma does not install a kernel driver.\par\par
+Setup registers a local on-demand service for Intel CPU temperature. It stops when idle. The MSI does not install a driver. LumaSetup.exe offers the optional signed PawnIO installer separately.\par\par
 \b Device control\b0\par
 LED and LCD outputs are off at launch. Luma sends no fan-speed, PWM or pump commands. Exit the corresponding vendor app before enabling USB output.\par\par
 The app includes third-party software. License notices are included in the installation directory.}`,
@@ -77,7 +86,7 @@ The app includes third-party software. License notices are included in the insta
  <Icon Id="LumaIcon.exe" SourceFile="${xml(path.resolve('assets/luma.ico'))}" />
  <Directory Id="TARGETDIR" Name="SourceDir">
    <Directory Id="ProgramFiles64Folder">
-     <Directory Id="LumaDir" Name="Luma">${components}</Directory>
+     <Directory Id="LumaDir" Name="Luma">${components}${preferences}</Directory>
    </Directory>
    <Directory Id="ProgramMenuFolder" />
    <Directory Id="DesktopFolder" />
@@ -85,6 +94,8 @@ The app includes third-party software. License notices are included in the insta
  <Feature Id="LumaDesktop" Title="Luma" Level="1">
    ${[...components.matchAll(/<Component Id="(\w+)"/g)].map((m) => '<ComponentRef Id="' + m[1] + '"/>').join('\n')}
  </Feature>
+ <Feature Id="DesktopIcon" Title="Desktop shortcut" Level="1"><ComponentRef Id="DesktopLink"/></Feature>
+ <Feature Id="Login" Title="Launch at login" Level="200"><ComponentRef Id="LaunchAtLogin"/></Feature>
  <UIRef Id="WixUI_Minimal"/>
  <WixVariable Id="WixUILicenseRtf" Value="${xml(notes)}"/>
 </Product>

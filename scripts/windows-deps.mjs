@@ -11,7 +11,7 @@ const lhm = 'https://codeload.github.com/LibreHardwareMonitor/LibreHardwareMonit
 const dotnet = 'https://raw.githubusercontent.com/dotnet/runtime/v10.0.3/'
 const sha256 = (file) => createHash('sha256').update(readFileSync(file)).digest('hex').toUpperCase()
 
-function fetchPinned(name, url, hash) {
+export function fetchPinned(name, url, hash) {
   mkdirSync(cache, { recursive: true })
   const target = path.join(cache, name)
   if (!existsSync(target)) {

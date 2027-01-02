@@ -66,7 +66,8 @@ export function startDesktop(options: DesktopOptions): Desktop {
   }
 
   const loginSupported = process.platform === 'win32' && app.isPackaged
-  const login = { path: process.execPath, args: [loginArgument] }
+  const installed = app.isPackaged && fs.existsSync(path.resolve(__dirname, '../../../installed.flag'))
+  const login = { path: process.execPath, args: [loginArgument], ...(installed ? { name: 'Luma' } : {}) }
   function getLaunchOnLogin(): boolean {
     try {
       return loginSupported && app.getLoginItemSettings(login).openAtLogin

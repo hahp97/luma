@@ -4,8 +4,8 @@ Luma 0.13 includes a CPU package reader for Intel systems. Overview and LCD widg
 
 ## Setup and status
 
-1. Close Luma, launch **Luma-Setup-0.13.0-x64.msi** and approve the Windows installation. This local build is unsigned. The MSI registers the **Luma CPU temperature** service for manual start.
-2. Install the official signed PawnIO driver separately if it is missing. Keep the default driver protections enabled. Restart Windows if requested by the driver installer.
+1. Close Luma and run **LumaSetup.exe**. On Intel PCs without PawnIO, select **Intel CPU temperature**. This local build is unsigned. Its embedded MSI registers the **Luma CPU temperature** service for manual start.
+2. Choose **Install**. If selected and still needed, the bundled official PawnIO installer opens after Luma is installed. Keep the signed edition and its default protections. Restart Windows if requested. If you cancel this step, you can install PawnIO later. Existing driver installations are left alone.
 3. Open Luma normally. Select the info icon beside **Overview → CPU temperature**. Look for **Luma · Intel CPU Package**.
 4. To preview the same value on a screen, open **LCD screen → Widgets** and add **CPU temperature**. You can leave USB output off.
 

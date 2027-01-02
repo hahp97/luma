@@ -2,7 +2,7 @@
 
 **One desktop app for addressable RGB lighting and LCD displays.** Build fans and cable covers from lighting zones, arrange them on a canvas and animate them with the Rust renderer. Switch tabs to edit a screen while your lighting plays.
 
-**Version 0.13.0 · Windows x64 installer · Optional USB output · English and Vietnamese**
+**Version 0.13.1 · Windows x64 installer · Optional USB output · English and Vietnamese**
 
 Luma starts in preview mode. LED and LCD outputs are independent and must be started manually. The Fan module only simulates fan curves. The physical bridge sends RGB or LCD frames and has no PWM, pump, firmware or fan-speed commands.
 
@@ -10,11 +10,18 @@ Luma starts in preview mode. LED and LCD outputs are independent and must be sta
 
 ## Install Luma on Windows
 
-1. On Windows 10 or 11 x64 with .NET Framework 4.7.2 or later, close any running copy of Luma and double-click **Luma-Setup-0.13.0-x64.msi**. The installer asks for administrator approval. This local build is unsigned. Build instructions are [below](#build-from-source).
-2. For standalone Intel CPU temperature, install the [official signed PawnIO driver](https://pawnio.eu/) once. Keep the standard configuration. Luma never installs or replaces a kernel driver.
-3. Start **Luma** from the Start menu or desktop. Open **Overview → CPU temperature → ⓘ** to check the source. **Luma · Intel CPU Package** means the built-in reader is active. No separate monitoring application needs to stay open.
+[**Download LumaSetup.exe for Windows x64**](https://github.com/hahp97/luma/releases/download/v0.13.1/LumaSetup.exe)
 
-You can skip PawnIO and use the rest of Luma. The installer registers an on-demand Windows service named `LumaCpu` and includes Electron and the native renderer. Remove Luma through **Settings → Apps**. Uninstalling Luma leaves PawnIO and your personal data in place.
+The installer includes Luma and the optional signed [PawnIO 2.2.0 installer](https://github.com/namazso/PawnIO.Setup/releases/tag/2.2.0). Both can be installed offline. The Luma installer is unsigned. See [Build from source](#build-from-source) to create it.
+
+1. On Windows 10 or 11 x64 with .NET Framework 4.7.2 or later, quit Luma and double-click **LumaSetup.exe**. Choose whether to create a desktop shortcut and launch Luma at sign-in.
+2. To read Intel CPU temperature without another monitoring app, select **Intel CPU temperature**. Setup skips the driver if it detects an existing installation or an unsupported processor.
+3. Choose **Install** and approve the Windows prompt. Luma installs first, including its on-demand CPU service. If you opted in, confirm the official signed edition in the PawnIO window. Keep signature checks enabled. Canceling this step leaves Luma available for LED and LCD editing.
+4. Open **Overview → CPU temperature → ⓘ**. **Luma · Intel CPU Package** indicates a direct reading. See [hardware validation status](docs/standalone-cpu-temperature.md#verification).
+
+![Luma Setup with optional Intel temperature monitoring](docs/luma-setup.png)
+
+Remove Luma through **Settings → Apps**. Uninstalling Luma leaves PawnIO and your personal data in place.
 
 ## Find a control
 
@@ -115,7 +122,9 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-On Windows x64, run `pnpm installer` to create `dist/Luma-Setup-0.13.0-x64.msi`. Windows builds use the .NET Framework compiler, `curl.exe` and `tar.exe`. The first build fetches pinned libraries and notices. Packaging the MSI also fetches WiX 3.14.1. The build checks SHA-256 digests before extraction. Keep Windows Installer available for package validation. `pnpm portable` creates a separate ZIP without service installation. Both packages include samples and third-party notices and exclude user profiles and test captures.
+On Windows x64, run `pnpm installer` to create `dist/LumaSetup.exe`. The build needs the .NET Framework compiler, Windows PowerShell, `curl.exe`, `tar.exe` and Windows Installer. The first build fetches pinned libraries, notices, WiX 3.14.1 and the [original PawnIO installer](https://github.com/a1ive/nwinfo/issues/86). It checks SHA-256 digests and verifies the PawnIO Authenticode signature and signer before embedding the unmodified installer.
+
+The build checks the embedded files and renders both languages for four detection states without launching either installer. Run `./tests/setup-options.ps1` in PowerShell to check the Windows Installer feature selections. Use `pnpm msi` for the app-only MSI or `pnpm portable` for the ZIP without service installation.
 
 After the first build, run `pnpm start` to open Overview or `pnpm start --app=studio` to launch Studio directly. The optional Windows launcher `luma.cmd` uses the local toolchain under `.tools` when available. The repository excludes that toolchain and all generated binaries.
 
@@ -284,7 +293,8 @@ The emulator accepts a 34-byte layout followed by 849-byte RGB frames. It has no
 | `pnpm exec electron . --sensors-only` | Read the local Windows inventory and metrics with USB output disabled. Screenshots stay in `.cache/checks`. |
 | `pnpm smoke --lcd-only` | Test scene links, video editing, persistence and rendered exports in two virtual windows |
 | `pnpm verify` | Run type checks, build, tests, and smoke checks |
-| `pnpm installer` | Build and validate the Windows x64 MSI with the on-demand CPU service |
+| `pnpm installer` | Build the offline Windows x64 setup with an optional signed PawnIO installer |
+| `pnpm msi` | Build the Luma MSI with the on-demand CPU service and no driver |
 | `pnpm portable` | Build a Windows x64 ZIP from the local workspace |
 | `pnpm bench` | Measure worker throughput, frame intervals, process memory, CPU usage, and virtual bandwidth limits at 8–64 KiB/s |
 

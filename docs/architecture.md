@@ -1,4 +1,4 @@
-# Kiến trúc Luma 0.13.0
+# Kiến trúc Luma 0.13.1
 
 ## Đầu ra vật lý trên Windows
 
@@ -109,6 +109,11 @@ Sau khi build, chạy `.\luma.cmd bench` hoặc `pnpm bench`. Mỗi lượt đo 
 - Hai màu đầu và cuối của lớp là hai đầu gradient. Mảng gradient chứa tối đa 10 điểm bên trong, có tọa độ tăng nghiêm ngặt từ 0 đến 1. Mảng rỗng bật nội suy hai màu. Nếu không có trường này, lớp vẫn dùng hành vi cũ.
 - Worker tính tọa độ một lần khi cấu hình thay đổi. Khi phát, worker lấy mẫu bảng màu ở từng LED theo đường chạy và tích phân tốc độ. Hai bảng màu ở các mốc liền kề được lấy mẫu riêng, nên chúng có thể có số điểm khác nhau.
 - Worker chuyển màu đã lấy mẫu vào kênh màu đầu của renderTimed. Rust tiếp tục xử lý hiệu ứng, mặt nạ, hòa trộn, màu tô tay và sự kiện nguồn ảo. Lớp gradient mới dùng hiệu ứng màu tĩnh làm nền, chế độ screen và độ mờ 70%.
+
+## Bản 0.13.1 · Windows x64
+
+- Lệnh `pnpm installer` tạo `dist/LumaSetup.exe`, gồm MSI và bộ cài PawnIO 2.2.0 nguyên bản. Khi build, script xác minh chữ ký và mã SHA-256 của PawnIO. Trước khi chạy mỗi gói, trình cài kiểm tra lại mã SHA-256.
+- LumaSetup chuyển lựa chọn lối tắt và đăng nhập cho Windows Installer. Sau khi MSI hoàn tất, trình cài chỉ mở PawnIO nếu người dùng đã chọn, máy có CPU Intel và vẫn thiếu driver. Người dùng xác nhận riêng trong bộ cài chính thức. Gỡ Luma sẽ giữ nguyên PawnIO.
 
 ## Bản 0.13.0 · Windows x64
 
