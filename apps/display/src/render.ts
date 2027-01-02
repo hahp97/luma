@@ -1,3 +1,4 @@
+import { paintWidgets, type LCDMetrics } from './widgets'
 import { dimensions, imageBounds, sensors, type LCDProfile } from './lcd'
 
 export function paintLCD(
@@ -6,7 +7,8 @@ export function paintLCD(
   accent: string,
   en: boolean,
   now: Date,
-  image: HTMLImageElement | null,
+  image: HTMLImageElement | HTMLVideoElement | null,
+  readings?: LCDMetrics,
 ) {
   const [w, h] = dimensions(p)
   if (canvas.width !== w) canvas.width = w
@@ -21,9 +23,13 @@ export function paintLCD(
   c.save()
   c.fillStyle = black
   c.fillRect(0, 0, w, h)
-  if (image) {
-    c.drawImage(image, ...imageBounds(image.naturalWidth, image.naturalHeight, w, h, p.fit))
-    if (p.layout !== 'photo') {
+  if (image && (!('videoWidth' in image) || (image.videoWidth > 0 && image.readyState >= 2))) {
+    const [iw, ih] =
+      'videoWidth' in image
+        ? [image.videoWidth, image.videoHeight]
+        : [image.naturalWidth, image.naturalHeight]
+    c.drawImage(image, ...imageBounds(iw, ih, w, h, p.fit, p.zoom, p.panX, p.panY))
+    if (p.layout !== 'photo' && p.layout !== 'custom') {
       c.fillStyle = '#050716bf'
       c.fillRect(0, 0, w, h)
     }
@@ -64,14 +70,18 @@ export function paintLCD(
     day: 'numeric',
     month: 'short',
   })
+  const { cpu, load } = readings ? { cpu: readings.cpuTemp, load: readings.cpu } : sensors(sec)
+  const temperature = cpu == null ? '—' : Math.round(cpu) + '°'
+  const usage = load == null ? '—' : Math.round(load) + '%'
+  const ratio = Math.min(1, Math.max(0, (cpu ?? 0) / 100))
+  const source = readings ? (en ? 'SYSTEM METRICS' : 'THÔNG SỐ HỆ THỐNG') : en ? 'SIMULATED' : 'MÔ PHỎNG'
   if (p.layout === 'dual') {
     const split = p.split / 100
-    const { cpu, load } = sensors(sec)
     for (const side of [0, 1]) {
       const start = side ? split : 0,
-        ratio = side ? 1 - split : split
-      const width = tall ? w : w * ratio,
-        height = tall ? h * ratio : h
+        share = side ? 1 - split : split
+      const width = tall ? w : w * share,
+        height = tall ? h * share : h
       const x = width / 2,
         y = height / 2,
         unit = Math.min(width, height)
@@ -91,7 +101,7 @@ export function paintLCD(
         c.lineCap = 'round'
         for (const [value, color] of [
           [1, '#ffffff20'],
-          [cpu / 100, accent],
+          [ratio, accent],
         ] as const) {
           c.beginPath()
           c.lineWidth = unit * 0.028
@@ -100,9 +110,9 @@ export function paintLCD(
           c.stroke()
         }
         text('CPU', x, y - unit * 0.107, unit * 0.048, muted)
-        text(cpu + '°', x, y + unit * 0.012, unit * 0.17, ink, 750)
-        text((en ? 'LOAD  ' : 'TẢI  ') + load + '%', x, y + unit * 0.155, unit * 0.044, accent)
-        text(en ? 'SIMULATED' : 'MÔ PHỎNG', x, y + unit * 0.35, unit * 0.035, muted)
+        text(temperature, x, y + unit * 0.012, unit * 0.17, ink, 750)
+        text((en ? 'LOAD  ' : 'TẢI  ') + usage, x, y + unit * 0.155, unit * 0.044, accent)
+        text(source, x, y + unit * 0.35, unit * 0.035, muted)
       } else {
         text(p.caption, x, y - unit * 0.235, unit * 0.059, accent, 700, 'center', width * 0.78)
         text(time, x, y - unit * 0.035, unit * 0.219, ink, 750, 'center', width * 0.83)
@@ -119,7 +129,6 @@ export function paintLCD(
       c.restore()
     }
   } else if (p.layout === 'dashboard') {
-    const { cpu, load } = sensors(sec)
     const r = u * (tall ? 0.322 : w === h ? 0.207 : 0.267),
       x = tall ? w * 0.5 : w * 0.27,
       y = tall ? h * 0.33 : h * 0.5
@@ -139,29 +148,51 @@ export function paintLCD(
     g.addColorStop(1, accent)
     c.beginPath()
     c.strokeStyle = g
-    c.arc(x, y, r, Math.PI * 0.75, Math.PI * (0.75 + (1.5 * cpu) / 100))
+    c.arc(x, y, r, Math.PI * 0.75, Math.PI * (0.75 + 1.5 * ratio))
     c.stroke()
-    text(cpu + '°', x, y, r * 0.88, ink, 750)
+    text(temperature, x, y, r * 0.88, ink, 750)
     text('CPU', x, y + r * 0.62, r * 0.25, muted)
     const start = tall ? w * 0.12 : w * 0.54,
       end = tall ? w * 0.88 : w * 0.93,
       base = tall ? h * 0.62 : h * 0.33
     text(en ? 'LOAD' : 'TẢI', start, base, u * 0.05, muted, 600, 'left')
-    text(load + '%', end, base, u * 0.08, ink, 700, 'right')
+    text(usage, end, base, u * 0.08, ink, 700, 'right')
     bar(start, base + u * 0.085, end - start, u * 0.024, '#ffffff25')
-    bar(start, base + u * 0.085, ((end - start) * load) / 100, u * 0.024, accent)
+    bar(start, base + u * 0.085, ((end - start) * (load ?? 0)) / 100, u * 0.024, accent)
     const bottom = tall ? h * 0.83 : h * 0.755
-    for (let i = 0; i < 30; i++) {
-      const value = sensors(sec + i - 29).load / 65
-      bar(
-        start + (i * (end - start)) / 30,
-        bottom - value * u * 0.168,
-        (end - start) / 47,
-        u * 0.168 * value,
-        i < 19 ? '#9673fe' : accent,
+    if (readings) {
+      const gpu = readings.gpu == null ? '—' : Math.round(readings.gpu) + '%'
+      const gpuTemp = readings.gpuTemp == null ? '—' : Math.round(readings.gpuTemp) + '°'
+      text('GPU', start, bottom - u * 0.035, u * 0.05, muted, 600, 'left')
+      text(
+        gpuTemp + '  ' + gpu,
+        end,
+        bottom - u * 0.035,
+        u * 0.061,
+        ink,
+        700,
+        'right',
+        end - start - u * 0.105,
       )
-    }
-    text(en ? 'SIMULATED DATA' : 'DỮ LIỆU MÔ PHỎNG', w / 2, h * 0.925, u * 0.043, muted, 650)
+    } else
+      for (let i = 0; i < 30; i++) {
+        const value = sensors(sec + i - 29).load / 65
+        bar(
+          start + (i * (end - start)) / 30,
+          bottom - value * u * 0.168,
+          (end - start) / 47,
+          u * 0.168 * value,
+          i < 19 ? '#9673fe' : accent,
+        )
+      }
+    text(
+      readings ? source : en ? 'SIMULATED DATA' : 'DỮ LIỆU MÔ PHỎNG',
+      w / 2,
+      h * 0.925,
+      u * 0.043,
+      muted,
+      650,
+    )
   } else if (p.layout === 'clock') {
     text(p.caption, w / 2, h * 0.19, u * 0.075, accent)
     text(time, w / 2, h * 0.455, Math.min(u * 0.375, w * 0.299), ink, 750)
@@ -177,9 +208,10 @@ export function paintLCD(
     text(date.toUpperCase(), w / 2, h * 0.823, u * 0.066, muted)
   } else if (p.layout === 'text') {
     text(p.caption, w / 2, h * 0.495, u * 0.3, accent, 800)
-  } else if (!image) {
+  } else if (!image && p.layout === 'photo' && !p.widgets.length) {
     text(en ? 'Choose a picture' : 'Chọn ảnh nền', w / 2, h * 0.5, u * 0.086, muted)
   }
+  paintWidgets(c, p.widgets, now, readings)
   c.fillStyle = 'rgba(0,0,0,' + (1 - p.brightness / 100) + ')'
   c.fillRect(0, 0, w, h)
   c.restore()

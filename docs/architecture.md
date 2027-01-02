@@ -1,8 +1,18 @@
-# Kiến trúc Luma 0.8.0
+# Kiến trúc Luma 0.12.0
+
+## Đầu ra vật lý trên Windows
+
+Luma mở ở chế độ xem trước. Người dùng chủ động bật riêng LED trong Kết nối và LCD trong LCD Studio. IPC chỉ nhận điều khiển phiên và dữ liệu hình ảnh từ cửa sổ Luma. Main kiểm tra mã thiết bị và cấu hình qua LumaOutput.exe. Tiến trình con C# mở COM hoặc WinUSB độc quyền, không có lệnh điều khiển quạt, bơm hoặc cập nhật firmware. Khi khóa máy, ngủ hoặc thoát, Luma dừng các phiên. Đóng vào khay chỉ ẩn cửa sổ.
+
+- Thanh sáng trong Hiệu ứng áp dụng cho cả 6 cổng. Nếu chưa chỉnh trong phiên này, lần kết nối đầu tiên dùng tối đa 5%. Khi kết nối thành công, thanh sáng hiển thị đúng mức đang phát. Kết nối thất bại giữ nguyên bản xem trước.
+- Hub thật dùng 5 dải của bộ dựng và một dải 88 LED bổ sung, lấy màu theo một trong 5 dải hoặc tô riêng. Khung có 368 bộ RGB. Cổng và địa chỉ mô phỏng vẫn giữ cấu trúc 280 LED để đọc các bố trí cũ.
+- LCD nhận JPEG kích thước 1600 × 720 qua WinUSB sau khi phản hồi PM 64 và SUB 1. Worker dựng khung truyền riêng và xoay 180° theo hướng đã thử. Luma không thay đổi độ phân giải tài liệu 2400 × 1080.
+- Windows cung cấp tên CPU, GPU, phần cứng USB tương thích và tải hệ thống. Bộ đọc sử dụng nvidia-smi cho GPU. Nhiệt CPU ưu tiên dữ liệu mới của Jungle Leopard (SystemInfos), sau đó tới TRCC, MSI Afterburner (MAHM), WMI và vùng nhiệt có tên CPU. Xung CPU là trung bình các nhân hoặc ước tính từ bộ đếm Windows. Luma không khởi chạy tiện ích hãng hay cài trình điều khiển. Nếu không có nguồn hợp lệ, ứng dụng hiện dấu gạch ngang.
+- Chế độ --smoke chặn cả hai đầu ra thật, không khởi tạo khay và truy vấn hệ thống.
 
 ## Luồng dữ liệu
 
-Mỗi cửa sổ dùng một trình kết xuất React, chọn mô-đun qua URL hash. Vite tách từng ứng dụng thành một phần mã tải khi mở. Hub dùng chung bố cục và thanh điều hướng với các cửa sổ khác. Một tiến trình Electron giữ trạng thái toàn phiên. Mở lại ứng dụng đã có sẽ đưa cửa sổ đó lên trước.
+Luma dùng một cửa sổ Electron. Các liên kết nội bộ và cờ --app chuyển tab qua IPC. React giữ trạng thái của từng trình chỉnh sửa. Video LCD và kết nối USB tiếp tục chạy khi chuyển tab. Chế độ dò địa chỉ LED dừng khi rời tab. Chỉ bộ kiểm thử mở thêm cửa sổ mô phỏng để kiểm tra IPC.
 
 - `apps/hub` chứa điểm vào React và định tuyến. Các thư mục còn lại trong `apps` chứa mô-đun độc lập.
 - `packages/device-sdk` định nghĩa AppId, Command, Snapshot, Bridge và DeviceDriver.
@@ -16,11 +26,11 @@ Mỗi cửa sổ dùng một trình kết xuất React, chọn mô-đun qua URL 
 
 RGB dùng năm dải 60, 20, 120, 20 và 60 bóng. Mười kênh PWM là mô hình riêng. Chưa có thông tin xác nhận cách nối dây giữa quạt và cổng PWM. Ba chế độ trong Fan mô phỏng ba giới hạn có thể gặp. PWM là phần trăm chu kỳ điều khiển, không phải số vòng quay đo được. Các giá trị không điều khiển được hiển thị bằng dấu gạch ngang.
 
-Display mô phỏng nội dung văn bản. Monitor hiển thị dữ liệu trong ứng dụng. Studio phát cảnh trong worker, với một đồng hồ chung cho các cửa sổ. Nếu thêm giải mã video hoặc xử lý khung hình lớn, tách công việc đó khỏi luồng Electron chính.
+Display dựng ảnh, video và thông tin trên canvas LCD ảo. Monitor hiển thị dữ liệu trong ứng dụng. Studio phát cảnh trong worker, với một đồng hồ chung cho các cửa sổ. Renderer dùng bộ giải mã riêng, lấy từng khung theo thời gian của clip ở 24 FPS, mã hóa VP8 bằng WebCodecs rồi đóng gói WebM có chỉ mục tua. Chỉ khi bật xuất màn hình, ảnh JPEG đã mã hóa mới chuyển qua IPC.
 
 ## Phiên LED ảo
 
-Electron giữ một DeviceManager dùng chung. Chỉ cửa sổ Monitor được gửi lệnh quản lý. Ở chế độ mô phỏng và chờ, không gửi gói. Khi người dùng nhận quyền từ chế độ chờ, bộ giả lập kiểm tra cổng còn trống trước khi cho Luma gửi bố trí và khung màu đầu tiên. Một bên giữ cổng thì bên kia bị từ chối. Không tự thử lại, không mở hay đóng ứng dụng bên ngoài.
+Electron giữ một DeviceManager dùng chung. Cửa sổ chính quản lý cả hai hub ảo. Ở chế độ mô phỏng và chờ, không gửi gói. Khi người dùng nhận quyền từ chế độ chờ, bộ giả lập kiểm tra cổng còn trống trước khi cho Luma gửi bố trí và khung màu đầu tiên. Một bên giữ cổng thì bên kia bị từ chối. Không tự thử lại, không mở hay đóng ứng dụng bên ngoài.
 
 - `drivers/virtual/src/leopard.ts` mô phỏng hồ sơ mẫu ngoại tuyến. Bộ nhận chấp nhận đúng gói bố trí 34 byte rồi mới cho phép gói màu 849 byte gồm 8 byte đầu, 280 bộ RGB và một byte XOR. Bộ nhận tách khung thành 5 dải để Monitor hiển thị độc lập với dữ liệu nguồn. Không có lệnh PWM, ghi cấu hình bền vững hay giao tiếp USB/COM.
 - Đầu vào là màu cuối cùng sau khi điều chỉnh độ sáng. Studio và Field dùng chung mục tiêu 12, 18, 24, 30, 42 hoặc 60 FPS, mặc định 24. Bộ gửi giới hạn số khung trong một giây trượt, giữ tối đa một khung mới nhất, loại màu trùng và bỏ qua các nhịp đã trễ. FPS gửi tính trên các gói RGB hợp lệ mà bộ nhận ảo đã xử lý trong giây vừa qua. Nhật ký lưu tối đa 60 mục, lấy mẫu RGB tối đa một lần mỗi giây trong phiên.
@@ -28,7 +38,7 @@ Electron giữ một DeviceManager dùng chung. Chỉ cửa sổ Monitor đượ
 
 ## Mở rộng
 
-Để thêm ứng dụng, khai báo AppId và tiêu đề ở device-sdk, đăng ký biểu tượng cùng mô-đun lazy trong Hub, bổ sung kiểm tra cửa sổ và trạng thái. Khi hỗ trợ thêm thiết bị, cần công bố khả năng của từng thiết bị, tách ánh xạ ARGB và PWM, phân quyền theo từng kênh và đảm bảo chỉ runtime sở hữu kết nối. Không có đường bật driver thật trong phiên bản này.
+Để thêm ứng dụng, khai báo AppId và tiêu đề ở device-sdk, đăng ký biểu tượng cùng mô-đun lazy trong Hub, bổ sung kiểm tra cửa sổ và trạng thái. Khi hỗ trợ thêm thiết bị, cần công bố khả năng của từng thiết bị, tách ánh xạ ARGB và PWM, phân quyền theo từng kênh và đảm bảo chỉ runtime sở hữu kết nối. Phiên LED và LCD vật lý phải được mở thủ công.
 ## Designer
 
 `apps/hub/src/editor` lưu mẫu vùng sáng riêng với vị trí, phép xoay, lật và địa chỉ của từng quạt. Quạt tham chiếu mẫu qua ID. Mỗi điểm có một chỉ số trong dải địa chỉ liên tục của quạt. Các vùng dùng chung địa chỉ lấy màu của vùng nguồn. Một quạt cần nằm trọn trong một cổng.
@@ -100,7 +110,7 @@ Sau khi build, chạy `.\luma.cmd bench` hoặc `pnpm bench`. Mỗi lượt đo 
 - Worker tính tọa độ một lần khi cấu hình thay đổi. Khi phát, worker lấy mẫu bảng màu ở từng LED theo đường chạy và tích phân tốc độ. Hai bảng màu ở các mốc liền kề được lấy mẫu riêng, nên chúng có thể có số điểm khác nhau.
 - Worker chuyển màu đã lấy mẫu vào kênh màu đầu của renderTimed. Rust tiếp tục xử lý hiệu ứng, mặt nạ, hòa trộn, màu tô tay và sự kiện nguồn ảo. Lớp gradient mới dùng hiệu ứng màu tĩnh làm nền, chế độ screen và độ mờ 70%.
 
-## Bản 0.8.0 · Windows x64
+## Bản 0.12.0 · Windows x64
 
 - Lệnh pnpm portable tạo ZIP từ Electron cục bộ, giao diện đã build, ba bundle runtime, module Rust, các tệp mẫu và thông báo giấy phép. Bản chạy từ ZIP dùng thư mục Data cạnh Luma.exe. Bản chạy từ source vẫn dùng .cache/local và bài thử chỉ dùng hồ sơ smoke riêng.
 - Đã kiểm tra cả source và bản giải nén với bảy cửa sổ ảo. Bài thử mở cảnh Afterglow, chọn lớp Horizon và kiểm tra mốc 8 giây. Thêm mốc cho lớp màu thường giữ nguyên trạng thái không có gradient.
@@ -108,8 +118,14 @@ Sau khi build, chạy `.\luma.cmd bench` hoặc `pnpm bench`. Mỗi lượt đo 
 
 ## LCD Studio và ngôn ngữ
 
-LCD Studio dùng chung mô-đun trong thanh bên và cửa sổ riêng. Canvas vẽ theo kích thước xuất ảnh. Đồng hồ lấy giờ máy, còn nhiệt độ và tải dùng dữ liệu giả lập. Cấu hình và ảnh được lưu trong hồ sơ cục bộ. Lệnh caption chỉ chuyển chữ tới thiết bị ảo.
+LCD Studio chạy trong tab Màn hình LCD. GIF được giải mã từng khung bằng ImageDecoder rồi lưu một vòng WebM qua MediaRecorder. Canvas vẽ theo kích thước xuất ảnh. Đồng hồ lấy giờ máy, nhiệt độ và tải dùng bộ đếm Windows hoặc dữ liệu thử khi chạy smoke. Cấu hình và ảnh được lưu trong hồ sơ cục bộ. Lệnh caption chỉ chuyển chữ tới thiết bị ảo.
 
 Cửa sổ đồng bộ lựa chọn ngôn ngữ qua localStorage. Bộ chuyển đổi JSX dịch nhãn khi kết xuất, không ghi bản dịch vào dữ liệu cảnh. LCD Studio có từ điển riêng.
 
 Xem [kế hoạch kết nối Leopard](leopard-connection-plan.md) trước khi triển khai trình điều khiển thật.
+
+## Đồng bộ video LCD
+
+IndexedDB giữ tệp nguồn theo UUID, localStorage giữ bản nháp, mẫu LCD và liên kết theo tên cảnh. Khi nhận bản nháp từ cửa sổ khác, renderer bỏ qua sự kiện cũ và không ghi trả lại cùng bản nháp. Màu nhấn lấy từ địa chỉ LED sau khi áp dụng độ sáng. Tùy chọn Studio đồng bộ video theo thời gian của cảnh. Chuyển tab giữ nguyên bộ giải mã.
+
+Video được giải mã cục bộ qua blob URL. Phiên xuất dùng bộ giải mã riêng, chỉ ghi hình từ canvas, tối đa năm phút, không yêu cầu thiết bị thu âm hay camera. Khi hủy hoặc đóng trình chỉnh sửa, phiên ghi dừng và giải phóng luồng. Kiểm thử tạo WebM từ đồ họa canvas trong hồ sơ smoke, sau đó giải mã lại tệp xuất.

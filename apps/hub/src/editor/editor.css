@@ -662,19 +662,6 @@
   margin-top: 12px;
   color: #bdbdd0;
 }
-.editor .xy label {
-  flex: 1;
-  background: #151520;
-  border: 1px solid #343646;
-  padding: 0 0 0 10px;
-  border-radius: 7px;
-  color: #bbbace;
-}
-.editor .xy input {
-  border: 0;
-  flex: 1;
-  color: #efeff5;
-}
 .editor .config {
   margin: 13px 0;
 }

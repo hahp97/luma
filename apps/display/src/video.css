@@ -1,0 +1,73 @@
+.lcd-video {
+  margin: 0;
+  border: 0;
+  border-top: 1px solid var(--lcd-line);
+  padding: 10px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+}
+.lcd-video [hidden] {
+  display: none;
+}
+.lcd-video > div,
+.lcd-video label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+.lcd-video .v-bar b {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  color: #cfc9ec;
+}
+.lcd-video .v-trim,
+.lcd-video .v-foot {
+  flex-wrap: wrap;
+}
+.lcd-video .v-trim select {
+  flex: 0 1 83px;
+}
+.lcd-video .v-trim label {
+  font-size: 12px;
+  gap: 5px;
+}
+.lcd-video input[type='number'] {
+  width: 75px;
+  min-width: 0;
+  padding: 6px 4px;
+  font: inherit;
+  background: #12121c;
+  color: inherit;
+  border: 1px solid #3a374d;
+  border-radius: 6px;
+}
+.lcd-video .v-transport input {
+  min-width: 40px;
+  flex: 1;
+}
+.lcd-video .v-transport output {
+  font-size: 12px;
+  color: #d6beff;
+  white-space: nowrap;
+}
+.lcd-video .v-foot {
+  justify-content: space-between;
+}
+.lcd-video .v-foot button {
+  background: none;
+  border: 0;
+  min-height: 20px;
+  padding: 0;
+  color: #baa1ed;
+  font-size: 12px;
+}
+.lcd-video .v-foot button:hover {
+  text-decoration: underline;
+}

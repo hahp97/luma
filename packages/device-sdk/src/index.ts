@@ -21,12 +21,27 @@ export type Command =
   | { op: 'preview'; probe?: boolean; value: number[][] | null }
   | { op: 'pixel'; port: number; index: number; color: number }
   | { op: 'fill'; port: number; color: number }
-  | { op: 'brightness'; value: number }
+  | { op: 'brightness'; value: number; fromEffects?: boolean }
   | { op: 'speed'; port: number; value: number }
   | { op: 'mode'; value: Mode }
   | { op: 'caption'; value: string }
   | { op: 'animate'; value: boolean }
+export type Output = 'led' | 'lcd'
+export type OutputState = { active: boolean; ready: boolean; frames: number; error: string }
+export type OutputOptions = { level: number; source: number; rate: number; custom?: number[] }
 export interface Snapshot {
+  ledStart?: number
+  devices?: { cpu: string; gpu: string; led: string; lcd: string }
+  metrics?: {
+    cpu: number | null
+    gpu: number | null
+    cpuTemp: number | null
+    cpuSource?: string
+    gpuTemp: number | null
+    cpuMHz?: number | null
+    gpuMHz?: number | null
+  }
+  outputs?: Record<Output, OutputState>
   kind: 'virtual'
   studio?: StudioState
   sourceRate?: number
@@ -46,12 +61,16 @@ export interface DeviceDriver {
   tick(): boolean
 }
 export interface Bridge {
+  foreground(): Promise<string>
+  output(id: Output, action: 'start' | 'stop' | 'configure', options?: OutputOptions): Promise<void>
+  screen(data: Uint8Array): Promise<boolean>
   preflight(): Promise<{ name: string; ok: boolean }[]>
   recording(id: number): Promise<import('./recording').Recording | null>
   sample(id: number): Promise<Uint32Array>
   read(): Promise<Snapshot>
   send(command: Command): Promise<void>
   open(app: AppId): Promise<void>
+  onNavigate(fn: (id: AppId) => void): () => void
   subscribe(fn: (s: Snapshot) => void): () => void
 }
 declare global {

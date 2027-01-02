@@ -1,0 +1,39 @@
+.lcd-scene-link {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 7px;
+  border-top: 1px solid var(--lcd-line);
+  padding-top: 12px;
+  overflow-wrap: anywhere;
+}
+.lcd-scene-link b {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.lcd-scene-link b svg,
+.lcd-scene-link strong {
+  color: var(--lcd-accent);
+}
+.lcd-scene-link strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lcd-scene-link button {
+  padding: 6px;
+}
+.lcd-scene-link details {
+  font-size: 12px;
+  max-height: 172px;
+  overflow: auto;
+}
+.lcd-scene-link summary {
+  cursor: pointer;
+}
+.lcd-scene-link details .lcd-line {
+  margin-top: 5px;
+}
+.lcd-scene-link small[role='alert'] {
+  color: #ffb0bd;
+}

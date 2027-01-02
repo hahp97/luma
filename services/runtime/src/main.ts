@@ -1,3 +1,15 @@
+import { systemDevices, systemMetrics, stopWindowsMetrics } from './desktopSensors'
+import { Physical, startBrightness } from './physical'
+import {
+  startDesktop,
+  foreground,
+  launchedAtLogin,
+  emptyMetrics,
+  type Desktop,
+  type Metrics,
+} from './desktop'
+import { powerMonitor } from 'electron'
+import { checkShell } from './checkShell'
 import { checkLCD } from './checkLCD'
 import { renderSample } from './sample'
 import { timeline } from '../../../packages/device-sdk/src/timeline'
@@ -22,11 +34,31 @@ import fs from 'node:fs'
 import { VirtualDevice } from '../../../drivers/virtual/src/index'
 import { modules, titles, type AppId } from '../../../packages/device-sdk/src/index'
 
-const check = process.argv.includes('--smoke')
+const sensorCheck = process.argv.includes('--sensors-only') && !process.argv.includes('--smoke')
+const check = process.argv.includes('--smoke') || sensorCheck
 const root = path.resolve(__dirname, '../../..')
 const windows = new Map<AppId, BrowserWindow>()
 const nativePath = path.join(root, 'services/runtime/luma.node')
 const device = new VirtualDevice(require(nativePath).renderFrame)
+let desktop: Desktop | undefined
+let devices: Awaited<ReturnType<typeof systemDevices>> | undefined
+let metrics: Metrics | undefined = check ? undefined : emptyMetrics
+let chosenBrightness: number | null = null
+const led = new Physical(
+  'led',
+  () => device.read().frame,
+  () => broadcast(),
+  () => device.read().brightness,
+)
+const lcd = new Physical(
+  'lcd',
+  () => [],
+  () => broadcast(),
+)
+function disconnect() {
+  if (led.status.active) led.stop()
+  if (lcd.status.active) lcd.stop()
+}
 const target = process.argv.find((a) => a.startsWith('--app='))?.slice(6) as AppId
 const userData =
   app.isPackaged && !check
@@ -105,6 +137,10 @@ function schedule(now: number) {
 function snapshot(now = performance.now(), base = device.read()) {
   return {
     ...base,
+    metrics,
+    devices,
+    ledStart: startBrightness(base.brightness, chosenBrightness),
+    outputs: { led: led.status, lcd: lcd.status },
     studio: { ...playback, config, overlay: previews.size > 0 },
     sourceRate: sourceRate(),
     second: second.status(now),
@@ -124,21 +160,32 @@ function broadcast(frameOnly = false) {
     manager: { ...state.manager, logs: [], received: null },
   }
   for (const [id, w] of windows) {
-    if (!w.isDestroyed() && !w.webContents.isDestroyed() && (!frameOnly || !w.isMinimized()))
-      w.webContents.send('virtual:frame', id === 'monitor' ? state : summary)
+    if (
+      !w.isDestroyed() &&
+      !w.webContents.isDestroyed() &&
+      (!frameOnly || !w.isMinimized() || lcd.owner === w.webContents.id)
+    )
+      w.webContents.send('virtual:frame', id === 'monitor' || id === 'designer' ? state : summary)
   }
 }
-async function open(id: AppId) {
+async function open(id: AppId, hidden = false): Promise<BrowserWindow> {
   if (!modules.includes(id)) throw Error('Unknown app')
+  if (!check && id !== 'designer') {
+    const shell = await open('designer', hidden)
+    shell.webContents.send('desktop:tab', id)
+    return shell
+  }
   const current = windows.get(id)
   if (current) {
     if (current.isMinimized()) current.restore()
+    if (!current.isVisible() && !check) current.show()
     current.focus()
     return current
   }
   const w = new BrowserWindow({
     width: id === 'designer' || id === 'studio' ? 1440 : id === 'monitor' ? 1220 : 1160,
     height: id === 'designer' || id === 'studio' ? 860 : id === 'monitor' ? 875 : 790,
+    icon: path.join(root, 'assets/luma.png'),
     minWidth: 930,
     minHeight: 670,
     show: false,
@@ -147,17 +194,23 @@ async function open(id: AppId) {
     autoHideMenuBar: true,
     webPreferences: {
       offscreen: check,
-      backgroundThrottling: !check,
+      backgroundThrottling: !check && !['designer', 'display', 'studio'].includes(id),
       preload: path.join(__dirname, 'preload.cjs'),
       nodeIntegration: false,
       contextIsolation: true,
       sandbox: true,
     },
   })
+  desktop?.attach(w)
   windows.set(id, w)
   const sender = w.webContents.id
   const release = () => {
-    if (id === 'monitor' && hubs.some((h) => h.status(performance.now()).mode !== 'simulation')) {
+    if (led.owner === sender) led.stop()
+    if (lcd.owner === sender) lcd.stop()
+    if (
+      (id === 'monitor' || !check) &&
+      hubs.some((h) => h.status(performance.now()).mode !== 'simulation')
+    ) {
       hubs.forEach((h) => h.close())
       broadcast()
     }
@@ -176,7 +229,7 @@ async function open(id: AppId) {
   w.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
   w.webContents.on('will-navigate', (e) => e.preventDefault())
   await w.loadFile(path.join(root, 'apps/hub/dist/index.html'), { hash: id })
-  if (!check) w.show()
+  if (!check && !hidden) w.show()
   return w
 }
 async function checkFan() {
@@ -193,15 +246,61 @@ async function checkFan() {
   return true
 }
 async function smoke() {
-  await session.defaultSession.clearStorageData({ storages: ['localstorage'] })
+  await session.defaultSession.clearStorageData({ storages: ['localstorage', 'indexdb'] })
   const dir = path.join(root, '.cache', 'checks')
   fs.mkdirSync(dir, { recursive: true })
+  if (sensorCheck) {
+    // Optional read-only inventory check. The check flag still blocks every physical output IPC.
+    try {
+      devices = await systemDevices()
+      await systemMetrics()
+      await new Promise((resolve) => setTimeout(resolve, 1300))
+      metrics = await systemMetrics()
+      console.log(JSON.stringify({ devices, metrics }))
+      if (!devices.cpu || metrics.cpu === null) throw Error('System inventory or CPU unavailable')
+      const w = await open('designer')
+      for (let i = 0; i < 60; i++) {
+        if (await w.webContents.executeJavaScript("!!document.querySelector('.luma-home')")) break
+        await new Promise((resolve) => setTimeout(resolve, 80))
+      }
+      const text = await w.webContents.executeJavaScript('document.body.innerText')
+      for (const name of Object.values(devices))
+        if (name && !text.includes(name)) throw Error('Missing device ' + name)
+      if (led.status.active || lcd.status.active) throw Error('Output should be off')
+      if (metrics.cpuSource) {
+        const displayed = await w.webContents.executeJavaScript(
+          "document.querySelector('#lh-cpu-help [data-source]')?.dataset.source",
+        )
+        if (displayed !== metrics.cpuSource) throw Error('Missing temperature source')
+      }
+      await capture(w, dir, 'system-overview')
+      await w.webContents.executeJavaScript("document.querySelector('[data-tab=lcd]').click()")
+      await new Promise((resolve) => setTimeout(resolve, 950))
+      await capture(w, dir, 'system-lcd')
+    } finally {
+      stopWindowsMetrics()
+    }
+    app.exit(0)
+    return
+  }
+  if (process.argv.includes('--shell-only')) {
+    await checkShell(await open('designer'), dir)
+    app.exit(0)
+    return
+  }
+  if (process.argv.includes('--lcd-only')) {
+    const editor = await open('designer')
+    const display = await open('display')
+    await checkLCD(display, editor, [display, editor], dir)
+    app.exit(0)
+    return
+  }
   for (const id of modules) {
     const w = await open(id)
     const result = await w.webContents.executeJavaScript(`(async()=>{
       for(let n=0;n<100;n++){
         const el=document.querySelector('[data-app]')
-        if(el?.querySelector('section')) return [el.dataset.app,(await window.luma.read()).kind,document.documentElement.scrollWidth<=innerWidth]
+        if(el?.querySelector('section,.luma-home')) return [el.dataset.app,(await window.luma.read()).kind,document.documentElement.scrollWidth<=innerWidth]
         await new Promise(r=>setTimeout(r,50))
       }
     })()`)
@@ -224,6 +323,11 @@ async function smoke() {
   const ok = await fan.webContents.executeJavaScript('window.luma.read().then(s=>s.frame[2][119]===0)')
   if (!ok) throw Error('Shared state check failed')
   console.log('7 virtual windows + shared IPC OK')
+  windows.get('designer')!.destroy()
+  await session.defaultSession.clearStorageData({ storages: ['localstorage', 'indexdb'] })
+  const designer = await open('designer')
+  for (const [id, w] of windows) if (id !== 'designer') w.destroy()
+  await checkShell(designer, dir)
   app.exit(0)
 }
 async function boot() {
@@ -248,16 +352,54 @@ async function boot() {
     return samples.get(id)
   })
   ipcMain.handle('virtual:preflight', (event) => {
-    if (event.sender !== windows.get('monitor')?.webContents) throw Error('Monitor only')
+    if (
+      event.sender !== windows.get('monitor')?.webContents &&
+      event.sender !== windows.get('designer')?.webContents
+    )
+      throw Error('Monitor only')
     return preflight()
   })
   ipcMain.handle('virtual:recording', (event, id) => {
-    if (event.sender !== windows.get('monitor')?.webContents || (id !== 0 && id !== 1))
+    if (
+      (event.sender !== windows.get('monitor')?.webContents &&
+        event.sender !== windows.get('designer')?.webContents) ||
+      (id !== 0 && id !== 1)
+    )
       throw Error('Invalid monitor request')
     return hubs[id].recording(id === 0 ? 'A' : 'B')
   })
+  ipcMain.handle('desktop:foreground', (e) =>
+    !check && windows.get('designer')?.webContents === e.sender ? foreground() : '',
+  )
+  ipcMain.handle('output:control', (e, id, action, options) => {
+    if (check || process.platform !== 'win32' || (id !== 'lcd' && id !== 'led'))
+      throw Error('Hardware disabled')
+    const row = id === 'led' ? led : lcd
+    if (action === 'stop') {
+      row.stop()
+      return
+    }
+    const allowed: AppId[] = id === 'led' ? ['monitor', 'designer'] : ['designer', 'studio', 'display']
+    if (!allowed.some((k) => windows.get(k)?.webContents === e.sender)) throw Error('Wrong window')
+    if (action === 'start') {
+      // Only update the preview once the bridge is ready. If the vendor still owns
+      // the port, starting the session must leave the editor unchanged.
+      row.start(e.sender.id, options, () => {
+        if (id === 'led') {
+          // A slider change (including a blackout) during connection takes precedence.
+          const initial = startBrightness(device.read().brightness, chosenBrightness)
+          device.run({ op: 'brightness', value: initial })
+        }
+      })
+    } else if (action === 'configure' && id === 'led' && led.owner === e.sender.id)
+      led.configure(options)
+    else throw Error('Invalid output action')
+  })
+  ipcMain.handle('output:screen', (e, data) => !check && lcd.owner === e.sender.id && lcd.send(data))
   ipcMain.handle('virtual:read', () => snapshot())
   ipcMain.handle('virtual:send', (event, command) => {
+    // A pending frame may arrive after the window has released its preview.
+    if (event.sender.isDestroyed() || !event.senderFrame) return
     if (
       command?.op === 'preview' &&
       event.sender !== windows.get('designer')?.webContents &&
@@ -267,7 +409,11 @@ async function boot() {
     const designer = event.sender === windows.get('designer')?.webContents
     const studio = event.sender === windows.get('studio')?.webContents
     if (command?.op === 'manager') {
-      if (event.sender !== windows.get('monitor')?.webContents) throw Error('Monitor only')
+      if (
+        event.sender !== windows.get('monitor')?.webContents &&
+        event.sender !== windows.get('designer')?.webContents
+      )
+        throw Error('Monitor only')
       const index = command.hub ?? 0
       if (index !== 0 && index !== 1) throw Error('Unknown virtual hub')
       hubs[index].command(command, performance.now())
@@ -298,19 +444,55 @@ async function boot() {
       updateOverlay(event.sender.id, command.value, command.probe === true)
     } else {
       device.run(command)
+      if (command?.op === 'brightness') {
+        chosenBrightness = command.fromEffects === true && (designer || studio) ? command.value : null
+      }
     }
     broadcast()
   })
-  ipcMain.handle('window:open', async (_, id) => {
-    await open(id)
+  ipcMain.handle('window:open', async (e, id) => {
+    if (!modules.includes(id)) throw Error('Unknown tab')
+    if (windows.get('designer')?.webContents === e.sender) e.sender.send('desktop:tab', id)
+    else await open(id)
   })
   setInterval(() => {
     if (device.tick()) broadcast()
   }, 100)
   if (check) await smoke()
-  else await open(modules.includes(target) ? target : 'designer')
+  else {
+    let detecting = false
+    async function discover() {
+      if (detecting) return
+      detecting = true
+      try {
+        devices = await systemDevices()
+      } catch {
+        devices = undefined
+      } finally {
+        detecting = false
+      }
+      broadcast()
+    }
+    void discover()
+    setInterval(discover, 30000).unref()
+    desktop = startDesktop({
+      open: () => open('designer'),
+      onMetrics: (m) => {
+        metrics = m
+        broadcast()
+      },
+    })
+    powerMonitor.on('suspend', disconnect)
+    powerMonitor.on('lock-screen', disconnect)
+    await open(
+      modules.includes(target) ? target : 'designer',
+      launchedAtLogin() && desktop.trayAvailable,
+    )
+  }
 }
 app.on('before-quit', () => {
+  desktop?.stop()
+  disconnect()
   clearTimeout(wake)
   hubs.forEach((h) => h.close())
   player?.close()

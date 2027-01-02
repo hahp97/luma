@@ -1,4 +1,5 @@
 /** @jsxImportSource ../../hub/src/locale */
+import { useLanguage } from '../../hub/src/locale/language'
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type CSSProperties } from 'react'
 import {
   ArrowDown,
@@ -226,6 +227,7 @@ function RangeField({
 }
 
 export default function Studio({ scene, led, device, notify }: Props) {
+  const en = useLanguage() === 'en'
   const live = device.studio!
   const config = live.config
   const [layerId, select] = useState(config.layers.at(-1)?.id ?? '')
@@ -466,6 +468,9 @@ export default function Studio({ scene, led, device, notify }: Props) {
             </div>
           </div>
           <div className="st-toolbar-actions">
+            <button title="LCD Studio" data-open-lcd onClick={() => window.luma.open('display')}>
+              LCD
+            </button>
             <button
               title="Effect Designer"
               aria-pressed={designer}
@@ -810,7 +815,11 @@ export default function Studio({ scene, led, device, notify }: Props) {
               <ul>
                 {saved.map((item) => (
                   <li key={item.id}>
-                    <button translate="no" title={'Mở ' + item.config.name} onClick={() => load(item.config)}>
+                    <button
+                      translate="no"
+                      title={'Mở ' + item.config.name}
+                      onClick={() => load(item.config)}
+                    >
                       <FolderOpen />
                       {item.config.name}
                       {item.author ? ' · ' + item.author : ''}
@@ -923,6 +932,39 @@ export default function Studio({ scene, led, device, notify }: Props) {
           />
         )}
 
+        <section className="effect-light" translate="no">
+          <label>
+            <span>
+              <Sun />
+              {en ? 'LED brightness' : 'Độ sáng LED'}
+              <output>{device.brightness}%</output>
+            </span>
+            <input
+              data-master-light
+              type="range"
+              min={0}
+              max={100}
+              step={1}
+              aria-label={en ? 'LED brightness' : 'Độ sáng LED'}
+              value={device.brightness}
+              onChange={(e) =>
+                void send({ op: 'brightness', value: e.currentTarget.valueAsNumber, fromEffects: true })
+              }
+            />
+          </label>
+          {!device.outputs?.led.active &&
+            device.ledStart != null &&
+            device.ledStart !== device.brightness && (
+              <small>
+                {en
+                  ? 'USB starts at 5% unless you adjust this slider.'
+                  : 'USB bắt đầu ở 5% nếu bạn chưa chỉnh thanh này.'}
+              </small>
+            )}
+          {device.outputs?.led.ready && (
+            <small>{en ? 'Live · all six ports' : 'Đang phát · cả 6 cổng'}</small>
+          )}
+        </section>
         <section className="st-layers">
           <div className="st-layer-head">
             <h3>

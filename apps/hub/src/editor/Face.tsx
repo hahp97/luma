@@ -193,7 +193,11 @@ export function Face({ template, led, color, side = false, back, active, onDot, 
               stroke="#454759"
               strokeWidth=".6"
             />
-            <path d="M44 54l5 -8M48 54l5 -8M52 54l5 -8" fill="none" stroke="#aea3c9" strokeWidth="1.5" />
+            <path
+              transform="translate(42.5 42.5) scale(.12)"
+              fill="#c2c5cf"
+              d="M41,26 64,26 45,82 108,82 94,102 26,102 18,94ZM94,20 95,39 113,47 91,55 78,75 77,55 64,47 81,39Z"
+            />
             {back && <path d="M17 17L83 83M17 83L83 17" stroke="#181924" strokeWidth="4" />}
           </g>
         )}

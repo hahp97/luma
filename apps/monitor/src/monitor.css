@@ -438,3 +438,35 @@
 .lab .lab-identity {
   flex-wrap: wrap;
 }
+
+.physical-led {
+  padding: 12px 16px;
+  margin: 10px 0;
+  display: grid;
+  gap: 8px;
+  background: #171827;
+}
+.physical-led b {
+  color: #69f3cb;
+}
+.hardware-line {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.hardware-line label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.hardware-line select {
+  padding: 6px;
+  color: #eee;
+  background: #252433;
+  border-radius: 6px;
+  border: 1px solid #49435c;
+}
+.physical-led small {
+  color: #b0b0ce;
+}

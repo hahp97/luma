@@ -5,8 +5,6 @@ import {
   Minus,
   Copy,
   Trash2,
-  RotateCw,
-  FlipHorizontal,
   Grid2X2,
   MousePointer2,
   Hand,
@@ -22,8 +20,6 @@ import {
   AlignStartHorizontal,
   AlignCenterHorizontal,
   AlignEndHorizontal,
-  ChevronsLeftRight,
-  ChevronsUpDown,
   PenLine,
   Undo2,
   Redo2,
@@ -59,6 +55,8 @@ import {
 import { hex, send } from '../../../../packages/ui/src'
 import type { Snapshot } from '../../../../packages/device-sdk/src'
 type Props = {
+  playing: boolean
+  play: (active: boolean) => void
   scene: Scene
   commit: (s: Scene) => void
   led: boolean
@@ -117,6 +115,8 @@ function Num({
   )
 }
 export function Field({
+  playing,
+  play,
   scene,
   commit,
   led,
@@ -131,14 +131,12 @@ export function Field({
   canNext,
   notify,
 }: Props) {
-  const [temp, setTemp] = useState<Fan[] | null>(null),
-    [gap, setGap] = useState(8)
+  const [temp, setTemp] = useState<Fan[] | null>(null)
   const [space, hold] = useState(false),
     [tool, changeTool] = useState<'select' | 'pan' | 'paint'>('select')
   const [snap, toggle] = useState(true),
     [paint, tint] = useState('#48ffdf')
-  const [playing, play] = useState(false),
-    [phase, setPhase] = useState(0)
+  const [phase, setPhase] = useState(0)
   const [size, resize] = useState({ w: 900, h: 680 }),
     [pan, movePan] = useState({ x: 480, y: 360 }),
     [zoom, setZoom] = useState(1)
@@ -197,7 +195,9 @@ export function Field({
     }
   }, [shouldSimulate, rate])
   useLayoutEffect(() => {
-    const ro = new ResizeObserver(([r]) => resize({ w: r.contentRect.width, h: r.contentRect.height }))
+    const ro = new ResizeObserver(
+      ([r]) => r.contentRect.width > 0 && resize({ w: r.contentRect.width, h: r.contentRect.height }),
+    )
     ro.observe(canvas.current!)
     return () => ro.disconnect()
   }, [])
@@ -266,18 +266,6 @@ export function Field({
         ? { ...f, x: b.x + ((b.w - f.size) * i) / 2 }
         : { ...f, y: b.y + ((b.h - f.size) * (i - 3)) / 2 },
     )
-  }
-  function distribute(axis: 'x' | 'y', spacing = gap) {
-    const other = axis === 'x' ? 'y' : 'x'
-    const list = [...chosen].sort((a, b) => a[axis] - b[axis] || a[other] - b[other])
-    const first = list[0]
-    let pos = first[axis]
-    const positions = new Map<string, number>()
-    for (const f of list) {
-      positions.set(f.id, pos)
-      pos += f.size + spacing
-    }
-    modify((f) => ({ ...f, [axis]: positions.get(f.id)!, [other]: first[other] }))
   }
   function begin(e: React.PointerEvent, f?: Fan, resize = false) {
     if (e.button === 2) return
@@ -415,6 +403,7 @@ export function Field({
   }
   useEffect(() => {
     function key(e: KeyboardEvent) {
+      if (!canvas.current?.getClientRects().length) return
       if (e.target instanceof Element && e.target.matches('input,select,textarea')) return
       const k = e.key.toLowerCase(),
         ctrl = e.ctrlKey || e.metaKey
@@ -522,6 +511,7 @@ export function Field({
           <button
             title="Gửi hiệu ứng đến hub ảo"
             disabled={scene.effect === 'rgb'}
+            data-layout-preview
             className={playing ? 'lit' : ''}
             onClick={() => play(!playing)}
           >
@@ -692,53 +682,7 @@ export function Field({
                   Nhân bản
                 </button>
               </div>
-              <hr />
-              <h3>Bố trí</h3>
-              <div className="line xy">
-                <label>
-                  X<Num title="X" v={b.x} action={(x) => modify((f) => ({ ...f, x: f.x + x - b.x }))} />
-                </label>
-                <label>
-                  Y<Num title="Y" v={b.y} action={(y) => modify((f) => ({ ...f, y: f.y + y - b.y }))} />
-                </label>
-              </div>
-              <div className="line config">
-                Xoay
-                <div className="tools">
-                  <button onClick={turn} title="Xoay 90° · R">
-                    <RotateCw />
-                    {first.angle}°
-                  </button>
-                  <button title="Lật · F" onClick={flip} className={first.flip ? 'lit' : ''}>
-                    <FlipHorizontal />
-                  </button>
-                </div>
-              </div>
-              {chosen.length > 1 ? (
-                <div className="line config">
-                  <label>
-                    Khoảng cách{' '}
-                    <Num
-                      title="Khoảng cách"
-                      min={0}
-                      max={500}
-                      v={gap}
-                      action={(v) => {
-                        setGap(v)
-                        distribute(b.w >= b.h ? 'x' : 'y', v)
-                      }}
-                    />
-                  </label>
-                  <div className="tools">
-                    <button title="Xếp ngang" onClick={() => distribute('x')}>
-                      <ChevronsLeftRight />
-                    </button>
-                    <button title="Xếp dọc" onClick={() => distribute('y')}>
-                      <ChevronsUpDown />
-                    </button>
-                  </div>
-                </div>
-              ) : (
+              {chosen.length === 1 && (
                 <>
                   <div className="line config">
                     <select

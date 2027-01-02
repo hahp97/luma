@@ -4,6 +4,7 @@ dist/
 target/
 .turbo/
 *.node
+/services/runtime/LumaOutput.exe
 *.log
 .cache/
 .env*

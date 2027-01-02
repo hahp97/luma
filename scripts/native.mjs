@@ -8,3 +8,16 @@ const lib =
       ? 'libluma_bindings.dylib'
       : 'libluma_bindings.so'
 copyFileSync('target/release/' + lib, 'services/runtime/luma.node')
+if (process.platform === 'win32') {
+  execFileSync(
+    process.env.SystemRoot + '/Microsoft.NET/Framework64/v4.0.30319/csc.exe',
+    [
+      '/nologo',
+      '/optimize+',
+      '/r:System.Management.dll',
+      String.raw`/out:services\runtime\LumaOutput.exe`,
+      String.raw`services\runtime\src\LumaOutput.cs`,
+    ],
+    { stdio: 'inherit', windowsHide: true },
+  )
+}

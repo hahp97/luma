@@ -1,3 +1,6 @@
+import { parseWidgets, type Widget } from './widgets'
+import { parseClip, type Clip } from './videoModel'
+import { capacities } from '../../../packages/device-sdk/src/compile'
 export const sizes = [
   [480, 320],
   [320, 240],
@@ -8,8 +11,9 @@ export const sizes = [
   [1280, 400],
   [2400, 1080],
 ] as const
-export const layouts = ['dashboard', 'clock', 'text', 'photo', 'dual'] as const
+export const layouts = ['dashboard', 'clock', 'text', 'photo', 'dual', 'custom'] as const
 export type LCDProfile = {
+  widgets: Widget[]
   name: string
   size: number
   split: number
@@ -18,12 +22,19 @@ export type LCDProfile = {
   layout: (typeof layouts)[number]
   caption: string
   accent: string
+  clip: Clip | null
+  port: number
+  led: number
+  panX: number
+  panY: number
+  zoom: number
   sync: boolean
   brightness: number
   fit: 'cover' | 'contain'
   photo: string
 }
 export const defaults: LCDProfile = {
+  widgets: [],
   name: 'Luma 01',
   size: 0,
   split: 50,
@@ -32,6 +43,12 @@ export const defaults: LCDProfile = {
   layout: 'dashboard',
   caption: 'LUMA',
   accent: '#61f4cf',
+  clip: null,
+  port: 0,
+  led: 0,
+  panX: 50,
+  panY: 50,
+  zoom: 100,
   sync: false,
   brightness: 100,
   fit: 'cover',
@@ -71,8 +88,22 @@ export function parseProfile(raw: unknown): LCDProfile {
     (p.photo !== '' && !/^data:image\/webp;base64,[A-Za-z0-9+/]+={0,2}$/.test(p.photo))
   )
     throw Error('Invalid LCD profile')
+  const integer = (value: unknown, fallback: number, min: number, max: number) => {
+    if (value === undefined) return fallback
+    if (typeof value !== 'number' || !Number.isInteger(value) || value < min || value > max)
+      throw Error('Invalid LCD control')
+    return value
+  }
+  const port = integer(p.port, 0, 0, capacities.length - 1)
   const { name, size, portrait, layout, caption, accent, sync, brightness, fit, photo } = p
   return {
+    widgets: parseWidgets(p.widgets),
+    clip: p.clip == null ? null : parseClip(p.clip),
+    port,
+    led: integer(p.led, 0, 0, capacities[port] - 1),
+    zoom: integer(p.zoom, 100, 100, 300),
+    panX: integer(p.panX, 50, 0, 100),
+    panY: integer(p.panY, 50, 0, 100),
     split: p.split ?? 50,
     swap: p.swap ?? false,
     name: name.trim(),
@@ -107,9 +138,18 @@ export function imageBounds(
   w: number,
   h: number,
   fit: 'cover' | 'contain',
+  zoom = 100,
+  panX = 50,
+  panY = 50,
 ) {
-  const k = fit === 'cover' ? Math.max(w / width, h / height) : Math.min(w / width, h / height)
-  return [(w - width * k) / 2, (h - height * k) / 2, width * k, height * k] as const
+  const k =
+    ((fit === 'cover' ? Math.max(w / width, h / height) : Math.min(w / width, h / height)) * zoom) / 100
+  return [
+    ((w - width * k) * panX) / 100,
+    ((h - height * k) * panY) / 100,
+    width * k,
+    height * k,
+  ] as const
 }
 export function sensors(seconds: number) {
   const cpu = Math.round(53 + 8 * Math.sin(seconds / 6) + 3 * Math.cos(seconds / 2))

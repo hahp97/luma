@@ -39,15 +39,7 @@ export default function RGB({ s }: PanelProps) {
             </button>
           ))}
         </div>
-        <label className="row">
-          Độ sáng{' '}
-          <input
-            type="range"
-            value={s.brightness}
-            onChange={(e) => send({ op: 'brightness', value: e.target.valueAsNumber })}
-          />
-          {s.brightness}%
-        </label>
+        <button onClick={() => window.luma.open('studio')}>Độ sáng LED · {s.brightness}% →</button>
       </section>
     </>
   )

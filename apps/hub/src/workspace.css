@@ -1,0 +1,65 @@
+.ws-profiles {
+  margin: 12px 0 0;
+  min-width: 0;
+  padding: 13px;
+  border-radius: 10px;
+  border: 1px solid #403954;
+  color: #e6e2f6;
+  font-size: 13px;
+}
+.ws-profiles legend {
+  font-weight: 700;
+  color: #bdabff;
+  padding: 0 6px;
+}
+.ws-profiles small {
+  font-size: 12px;
+  line-height: 1.45;
+  display: block;
+  color: #b7b5cb;
+  margin-block: 6px;
+  overflow-wrap: anywhere;
+}
+.ws-profiles div {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+.ws-profiles :is(input, select):not([hidden]) {
+  border: 1px solid #413b57;
+  border-radius: 6px;
+  background: #11111c;
+  padding: 7px;
+  color: #eceaf9;
+  font-size: 13px;
+  flex: 1;
+  min-width: 75px;
+}
+.ws-profiles input[hidden] {
+  display: none;
+}
+.ws-profiles button {
+  padding: 7px 9px;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.ws-profiles button:disabled {
+  opacity: 0.5;
+}
+.ws-profiles summary {
+  cursor: pointer;
+  color: #bfb4ff;
+  margin: 12px 0 5px;
+}
+.ws-profiles section {
+  padding: 10px;
+  border-radius: 8px;
+  background: #31274d;
+  margin-top: 9px;
+  overflow-wrap: anywhere;
+}
+.ws-profiles small[role='status'] {
+  color: #71e0ce;
+}

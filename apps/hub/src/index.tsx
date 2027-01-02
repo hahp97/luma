@@ -104,6 +104,9 @@ function App() {
   useLanguage()
   const s = useDevice()
   if (id === 'designer' || id === 'studio') return null
+  const live = [s?.outputs?.led.active ? 'LED' : '', s?.outputs?.lcd.active ? 'LCD' : '']
+    .filter(Boolean)
+    .join(' + ')
   const Panel = id === 'hub' ? Hub : panels[id]
   if (!s) return <p>Đang tải mô phỏng…</p>
   return (
@@ -128,19 +131,21 @@ function App() {
           )
         })}
         <LanguageSwitch />
-        <small>v{version} · Virtual</small>
+        <small>
+          v{version} · {live ? 'USB' : 'Preview'}
+        </small>
       </aside>
       <main>
         <header>
-          <h1>{id === 'hub' ? 'Tổng quan' : id === 'monitor' ? 'Quản lý hub ảo' : titles[id]}</h1>
+          <h1>{id === 'hub' ? 'Tổng quan' : id === 'monitor' ? 'Hub · USB' : titles[id]}</h1>
           <span className="tag">
-            <Box size={15} /> Thiết bị ảo
+            <Box size={15} /> {id === 'fan' ? 'Thiết bị ảo' : live ? 'USB · ' + live : 'Preview'}
           </span>
         </header>
         <Suspense fallback={<p>Đang tải…</p>}>
           <Panel s={s} />
         </Suspense>
-        <footer>Chỉ mô phỏng · Không kết nối phần cứng</footer>
+        <footer>{id === 'fan' ? 'PWM · Simulation' : live ? 'USB · ' + live : 'Preview'}</footer>
       </main>
     </div>
   )

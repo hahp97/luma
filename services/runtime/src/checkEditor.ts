@@ -1,4 +1,5 @@
 import type { BrowserWindow } from 'electron'
+import { deepStrictEqual } from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
 const pause = (ms = 110) => new Promise((resolve) => setTimeout(resolve, ms))
@@ -22,7 +23,7 @@ export async function checkEditor(w: BrowserWindow, dir: string) {
   const run = (js: string) => wc.executeJavaScript(js)
   async function click(text: string) {
     await run(
-      "Array.from(document.querySelectorAll('button')).find(b=>b.textContent.trim()===" +
+      "Array.from(document.querySelectorAll('button')).filter(b=>b.getClientRects().length>0).find(b=>b.textContent.trim()===" +
         JSON.stringify(text) +
         '||b.title===' +
         JSON.stringify(text) +
@@ -33,7 +34,12 @@ export async function checkEditor(w: BrowserWindow, dir: string) {
   async function assertJS(expr: string) {
     if (!(await run(expr))) throw Error('Editor smoke: ' + expr)
   }
-  const total = 'document.querySelectorAll(".instance").length'
+  await assertJS("!!document.querySelector('.luma-home')")
+  await run("document.querySelector('[data-tab=lighting]').click()")
+  await pause(250)
+  await capture(w, dir, 'led-layout')
+  const total =
+    'Array.from(document.querySelectorAll(".instance")).filter(x=>x.getClientRects().length).length'
   await assertJS(total + '===10')
   await click('Tín hiệu')
   await assertJS(
@@ -117,6 +123,23 @@ export async function checkEditor(w: BrowserWindow, dir: string) {
   await run("window.dispatchEvent(new KeyboardEvent('keydown',{key:'a',ctrlKey:true}))")
   await pause()
   await assertJS("document.querySelectorAll('.picked').length===10")
+  await assertJS(
+    `!document.querySelector('.inspector .xy, .inspector input[aria-label="Khoảng cách"], .inspector [title="Xoay 90° · R"], .inspector [title="Lật · F"]')`,
+  )
+  const orientations = () =>
+    run(saved + '.fans.map(f=>[f.angle,f.flip])') as Promise<[number, boolean][]>
+  const original = await orientations()
+  for (const key of ['r', 'f']) {
+    await run("window.dispatchEvent(new KeyboardEvent('keydown',{key:'" + key + "'}))")
+    await pause()
+  }
+  deepStrictEqual(
+    await orientations(),
+    original.map(([angle, flip]) => [(angle + 90) % 360, !flip]),
+  )
+  await click('Hoàn tác · Ctrl Z')
+  await click('Hoàn tác · Ctrl Z')
+  deepStrictEqual(await orientations(), original)
   await run("window.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}))")
   await pause()
   mouse('mouseDown', pt.x, pt.y)
@@ -215,6 +238,11 @@ export async function checkEditor(w: BrowserWindow, dir: string) {
   const loaded = new Promise<void>((resolve) => wc.once('did-finish-load', () => resolve()))
   wc.reload()
   await loaded
+  for (let i = 0; i < 60; i++) {
+    if (await run("!!document.querySelector('[data-tab=lighting]')")) break
+    await pause()
+  }
+  await click('Ánh sáng')
   for (let i = 0; i < 50; i++) {
     if (await run(total + '===10')) break
     await pause()
@@ -279,7 +307,9 @@ export async function checkEditor(w: BrowserWindow, dir: string) {
   await assertJS(total + '===12')
   await click('Studio')
   await pause(400)
-  await assertJS("document.querySelectorAll('.cable [data-led]').length===80")
+  await assertJS(
+    "Array.from(document.querySelectorAll('.cable [data-led]')).filter(x=>x.getClientRects().length).length===80",
+  )
   await click('Fan Collection')
   await click('Relay')
   await click('Relay Comet')

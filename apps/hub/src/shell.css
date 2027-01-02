@@ -1,0 +1,358 @@
+.luma-body .editor {
+  --sidebar: 0px;
+  --violet: var(--lime);
+  --mint: var(--lime);
+  --edge: var(--rule);
+  --sub: var(--quiet);
+  width: 100%;
+  height: 100%;
+  background: #101215;
+}
+.luma-body .inactive-editor {
+  display: none;
+}
+.luma-body .inactive-editor:has(.shade) {
+  position: absolute;
+  inset: 0;
+  display: block;
+  background: transparent;
+  z-index: 10;
+}
+.luma-body .inactive-editor > :not(.shade) {
+  display: none !important;
+}
+.luma-body .editor header,
+.luma-body .editor footer {
+  background: #15171b;
+}
+.luma-body .editor .desk {
+  background: #101215;
+}
+.luma-body .editor .inspector,
+.luma-body .editor .popup {
+  background: #181a1e;
+}
+.luma-body .editor :is(button, select, input[type='number']) {
+  background-color: #22252a;
+  border-color: #34383f;
+}
+.luma-body .editor :is(button.prime, button.chosen),
+.luma-body .lcd-studio button.lcd-primary,
+.luma-body .lab .physical-led button.lab-main,
+.luma-body .lcd-studio button[data-usb='lcd'][aria-pressed='false'] {
+  background: var(--lime);
+  border-color: var(--lime);
+  color: #141711;
+  box-shadow: none;
+  font-weight: 650;
+}
+.luma-body .editor button:hover:not(:disabled) {
+  border-color: var(--lime);
+  filter: brightness(1.1);
+}
+.luma-body .editor input,
+.luma-body .embedded input {
+  accent-color: var(--lime);
+}
+.luma-nav .live-stop {
+  color: #ff9681;
+}
+.luma-body .embedded {
+  display: block;
+  height: 100%;
+  min-height: 0;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #434851 transparent;
+}
+.luma-body .embedded[hidden] {
+  display: none !important;
+}
+.luma-body .embedded > main {
+  padding: clamp(16px, 2.2vw, 36px);
+  margin: 0 auto;
+  max-width: 1600px;
+}
+.luma-body .embedded > main > header {
+  margin-bottom: 18px;
+}
+.luma-body .embedded h1 {
+  font-size: 24px;
+  letter-spacing: -0.025em;
+  font-weight: 630;
+}
+.luma-body .embedded header .tag {
+  color: #bbc1cc;
+  background: #191b20;
+  border-color: #2d3137;
+  font: 500 12px 'Segoe UI';
+}
+.luma-body .embedded .lcd-studio {
+  --lcd-line: #31343a;
+  --lcd-panel: #181a1e;
+  --lcd-accent: var(--lime);
+  border-radius: 14px;
+}
+.luma-body .lcd-stage {
+  background: radial-gradient(ellipse at center, #262a32, #111315);
+}
+.luma-body .lcd-studio :is(button, select, input[type='text']) {
+  background: #23262c;
+  border-color: #363940;
+}
+.luma-body .lcd-studio button[aria-pressed='true']:not([data-usb]) {
+  color: var(--lime);
+  border-color: #748d3c;
+  background: #2a3120;
+}
+.luma-body .lcd-studio .lcd-tools {
+  max-height: max(540px, calc(100dvh - 188px));
+}
+.luma-body .lcd-studio .lcd-tools output {
+  color: var(--lime);
+}
+.luma-body .embedded .lab {
+  --stroke: #31343a;
+  --muted: #a5aab4;
+  --violet: var(--lime);
+  --mint: var(--lime);
+}
+.luma-body .embedded .lab .lab-panel {
+  background: #191b20;
+}
+.luma-body .lab .physical-led {
+  padding: 24px;
+  margin: 0 0 18px;
+  display: grid;
+  gap: 16px;
+}
+.luma-body .lab .physical-led .hardware-line {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.luma-body .lab .physical-led .hardware-line b {
+  font-size: 17px;
+}
+.luma-body .lab .physical-led [type='range'] {
+  width: clamp(120px, 16vw, 280px);
+}
+.luma-body .lab .physical-led small {
+  color: #b6bbc5;
+  font-size: 13px;
+}
+.luma-body .lab details > summary {
+  color: #abb0bc;
+  cursor: pointer;
+  padding: 18px 0;
+  border-top: 1px solid var(--rule);
+}
+.luma-body .lab details[open] > summary {
+  color: var(--lime);
+}
+.luma-body .lab .lcd-connection {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 22px 24px;
+  margin-bottom: 24px;
+  gap: 16px;
+}
+.luma-body .lab .lcd-connection b {
+  font-size: 17px;
+}
+.luma-body .lab .lcd-connection small {
+  display: block;
+  color: #a8afbc;
+  margin-top: 8px;
+}
+.luma-body .lab .lcd-connection button {
+  white-space: nowrap;
+}
+@media (max-width: 1100px) {
+  .luma-body .editor {
+    --panel: 272px;
+  }
+  .luma-body .embedded > main {
+    padding: 16px;
+  }
+}
+.lcd-upload {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--lcd-line);
+}
+.lcd-upload .lcd-video {
+  padding: 0;
+  border: 0;
+}
+.lcd-upload.drag-over {
+  background: #cafa5815;
+  outline: 2px dashed var(--lime);
+  outline-offset: -4px;
+}
+.lcd-upload .v-bar {
+  flex-wrap: wrap;
+}
+.lcd-upload .v-bar b {
+  min-width: 65px;
+}
+.lcd-upload .v-foot button {
+  font-size: 11px;
+  background: none;
+  border: none;
+  padding: 0;
+  min-height: 18px;
+  color: var(--quiet);
+}
+.lcd-upload .v-foot {
+  align-items: center;
+}
+.luma-body .hardware-lcd {
+  background: #16181c;
+  border-color: var(--rule);
+  margin-bottom: 0;
+}
+.luma-body .lcd-left {
+  grid-template-rows: repeat(4, auto);
+}
+.luma-body .lcd-upload .lcd-video .v-bar .lcd-primary {
+  color: #141711;
+  background: var(--lime);
+}
+
+.lh-screen canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+}
+.luma-body .lcd-studio .lcd-widget-targets button {
+  background: transparent;
+  border-color: transparent;
+}
+.luma-body .lcd-studio .lcd-widget-targets button[data-active='true'] {
+  outline-color: var(--lime);
+}
+.luma-body .lcd-studio .lcd-actions button.lcd-primary {
+  background: #24272d;
+  color: #ebedf1;
+  border-color: #383c43;
+}
+.luma-body .lcd-studio .lcd-actions button.lcd-primary:hover {
+  border-color: var(--lime);
+}
+.luma-body .lcd-studio .lcd-actions button.lcd-primary:disabled {
+  opacity: 0.55;
+}
+.luma-body .lcd-studio .lcd-widget-grid svg,
+.luma-body .lab .physical-led .hardware-line b {
+  color: var(--lime);
+}
+.luma-body .lcd-studio .lcd-widget-reading {
+  background: #101215;
+}
+.luma-body .lcd-studio .lcd-pane:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  min-width: 0;
+}
+.luma-body .lcd-studio .lcd-panes {
+  display: flex;
+  gap: 5px;
+  background: #111316;
+  border-radius: 9px;
+  padding: 4px;
+  margin-bottom: 6px;
+}
+.luma-body .lcd-studio .lcd-panes button {
+  flex: 1;
+  padding: 6px 3px;
+  font-size: 12px;
+  background: transparent;
+  border-color: transparent;
+}
+.luma-body .lcd-studio .lcd-panes button[aria-pressed='true'] {
+  background: #32363e;
+  color: #fff;
+  border-color: #3b4047;
+}
+.luma-body .lcd-studio .lcd-tools {
+  scrollbar-color: #434851 transparent;
+}
+.luma-body .lcd-studio input[type='range'],
+.luma-body .lcd-studio input[type='checkbox'],
+.luma-body .editor input[type='range'] {
+  accent-color: var(--lime);
+}
+.luma-body .lcd-studio .lcd-pane select {
+  flex-basis: 0;
+}
+.luma-body .lcd-studio .lcd-pane .lcd-line {
+  flex-wrap: wrap;
+}
+.luma-body .lcd-studio .lcd-pane .lcd-line select {
+  min-width: 85px;
+}
+.luma-body .lcd-studio .lcd-pane .lcd-line input[type='text'] {
+  min-width: 90px;
+}
+.luma-body .lcd-studio .lcd-pane .lcd-field {
+  gap: 6px;
+}
+.luma-body .lcd-studio .lcd-left {
+  border-right: 1px solid var(--lcd-line);
+}
+.luma-body .lcd-studio .lcd-tools {
+  border-left: 0;
+}
+.luma-body .editor span.badge {
+  color: #bec2cc;
+  background: #282b31;
+}
+
+.editor .st-inspector .effect-light {
+  display: block;
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background: #1a1c20;
+  border-bottom: 1px solid var(--edge);
+}
+.effect-light label {
+  display: grid;
+  gap: 9px;
+  cursor: pointer;
+}
+.effect-light span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 650;
+}
+.effect-light svg,
+.effect-light output {
+  color: var(--lime);
+}
+.effect-light output {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+.effect-light input[type='range'] {
+  cursor: pointer;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  accent-color: var(--lime);
+}
+.effect-light small {
+  color: var(--quiet);
+}
+.luma-body .lab .physical-led button.effect-shortcut {
+  justify-self: start;
+  padding: 0;
+  color: var(--lime);
+  background: none;
+  border: 0;
+}

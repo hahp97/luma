@@ -26,6 +26,16 @@ const app = path.join(dir, 'resources', 'app')
 const runtime = path.dirname(require('electron'))
 cpSync(runtime, dir, { recursive: true, filter: (file) => path.basename(file) !== 'default_app.asar' })
 renameSync(path.join(dir, 'electron.exe'), path.join(dir, 'Luma.exe'))
+const iconBuilder = path.join(staging, 'LumaIcon.exe')
+execFileSync(
+  process.env.SystemRoot + '/Microsoft.NET/Framework64/v4.0.30319/csc.exe',
+  ['/nologo', '/optimize+', '/out:' + iconBuilder, path.join(root, 'scripts', 'LumaIcon.cs')],
+  { stdio: 'inherit', windowsHide: true },
+)
+execFileSync(iconBuilder, [path.join(dir, 'Luma.exe'), path.join(root, 'assets', 'luma.ico')], {
+  stdio: 'inherit',
+  windowsHide: true,
+})
 mkdirSync(app, { recursive: true })
 writeFileSync(
   path.join(app, 'package.json'),
@@ -34,10 +44,13 @@ writeFileSync(
 // Copy only the production bundles, native module and public sample files.
 for (const item of [
   'apps/hub/dist',
+  'assets/luma.ico',
+  'assets/luma.png',
   'services/runtime/dist/main.cjs',
   'services/runtime/dist/preload.cjs',
   'services/runtime/dist/effectWorker.cjs',
   'services/runtime/luma.node',
+  'services/runtime/LumaOutput.exe',
   'docs/first-light.luma-scene.json',
   'docs/Afterglow.luma-scene.json',
   'docs/Midnight.luma-lcd.json',
@@ -54,6 +67,7 @@ for (const file of [
   'Wonder-Vision.luma-lcd.json',
   'Midnight-Run.relay.json',
   'Chase-Alt.leopard.json',
+  'Orbit.webm',
 ])
   copyFileSync(path.join(root, 'docs', file), path.join(samples, file))
 for (const dep of ['react', 'react-dom', 'lucide-react', 'scheduler']) {
@@ -66,12 +80,21 @@ for (const dep of ['react', 'react-dom', 'lucide-react', 'scheduler']) {
 writeFileSync(
   path.join(dir, 'START-HERE.txt'),
   [
-    'Luma ' + version + ' | Windows x64 | Virtual devices only',
+    'Luma ' + version + ' | Windows x64 | USB outputs off at launch',
+    'Exit Jungle Leopard Display and TRCC before enabling the corresponding output.',
+    'Connections > Send to LEDs shows the starting level. No physical PWM or pump commands.',
+    'LCD display > Send to LCD targets Wonder Vision 87AD:70DB PM64 SUB1. Switch tabs freely.',
+    'Stop both outputs before opening vendor software. Closing to tray may keep streaming.',
     'Extract the entire folder to a writable location, then open Luma.exe.',
     'Click English in the sidebar to switch languages. Select Tieng Viet to switch back.',
+    'Open LCD display > Add local video / GIF and choose Samples/Orbit.webm. Use In and Out to trim.',
+    'Choose a layout to overlay video, save the profile and link it to a Studio scene.',
     'For a 2400 x 1080 virtual canvas, click Wonder Vision in LCD Studio. Use Split or Swap sides.',
-    'Open LCD Studio > Import and choose Samples/Midnight.luma-lcd.json.',
-    'Open Studio > Cảnh > Nhập JSON and choose Samples/Afterglow.luma-scene.json.',
+    'Effects > LED brightness adjusts all six ports. USB starts at up to 5% unless you move the slider.',
+    'Overview > CPU temperature > Info shows the current sensor source. A dash means no reading.',
+    'With both vendor apps closed, use CPU temperature monitoring in MSI Afterburner or LibreHardwareMonitor.',
+    'Open LCD display > Import and choose Samples/Midnight.luma-lcd.json.',
+    'Open Effects > Cảnh > Nhập JSON and choose Samples/Afterglow.luma-scene.json.',
     'Select Horizon > Designer and click the middle diamond to edit the eight-second palette.',
     'Settings and scenes are stored in the Data folder next to Luma.exe.',
     'Keep this folder private. Share the original ZIP or exported JSON instead.',

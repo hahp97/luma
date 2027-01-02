@@ -32,6 +32,7 @@ const english: Record<string, string> = {
   'Tô cả cổng': 'Fill port',
   Cổng: 'Port',
   'Độ sáng': 'Brightness',
+  'Độ sáng LED': 'LED brightness',
   'Màn hình': 'LCD Studio',
   'Hub ảo': 'Virtual hub',
   'Cài đặt': 'Settings',

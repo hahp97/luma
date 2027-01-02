@@ -85,6 +85,7 @@
 .lcd-identity,
 .lcd-actions,
 .lcd-sync,
+.lcd-widget-toggle,
 .lcd-chip {
   display: flex;
   align-items: center;
@@ -171,6 +172,9 @@
 }
 .lcd-tools {
   border-left: 1px solid var(--lcd-line);
+  max-height: max(560px, calc(100vh - 160px));
+  overflow-y: auto;
+  scrollbar-width: thin;
   padding: 17px;
   gap: 11px;
 }
@@ -181,7 +185,8 @@
 .lcd-tools output {
   color: #c8b1fc;
 }
-.lcd-sync {
+.lcd-sync,
+.lcd-widget-toggle {
   font-size: 12px;
 }
 .lcd-library {
@@ -219,16 +224,353 @@
     grid-template-columns: minmax(0, 1fr);
   }
   .lcd-tools {
+    max-height: none;
     border-left: none;
     border-top: 1px solid var(--lcd-line);
   }
 }
 
-.lcd-modes [data-lcd='dual'] {
-  grid-column: 1/-1;
-}
 .lcd-studio .wonder-preset {
   background: linear-gradient(115deg, #2d214c, #173431);
   border-color: #555075;
   color: #bff8f4;
+}
+
+.lcd-left {
+  grid-template-rows: auto auto auto;
+  align-content: start;
+}
+.lcd-media {
+  min-width: 0;
+  border-top: 1px solid var(--lcd-line);
+  padding: 10px 16px;
+}
+.lcd-media > small {
+  display: block;
+  margin-top: 6px;
+}
+.lcd-crop {
+  display: grid;
+  gap: 6px;
+}
+.lcd-crop label {
+  display: grid;
+  grid-template-columns: 45px 1fr 40px;
+  gap: 6px;
+  align-items: center;
+}
+.lcd-top,
+.lcd-actions {
+  flex-wrap: wrap;
+}
+.lcd-studio [inert] {
+  opacity: 0.7;
+}
+
+.lcd-left[data-has-video='true'] {
+  grid-template-rows: auto auto auto;
+}
+.lcd-media .lcd-video {
+  border: 0;
+  padding: 0 0 3px;
+}
+.lcd-media .lcd-video .v-foot {
+  flex-wrap: wrap;
+}
+.lcd-media {
+  align-self: start;
+}
+.lcd-stage {
+  align-self: stretch;
+  min-height: 320px;
+}
+.lcd-identity button {
+  padding: 5px;
+  min-height: 28px;
+}
+.lcd-identity {
+  flex-wrap: wrap;
+}
+@container (max-width:760px) {
+  .lcd-media {
+    padding: 10px;
+  }
+  .lcd-video .v-trim input[type='number'] {
+    width: 58px;
+  }
+}
+
+.lcd-screen {
+  position: relative;
+  min-width: 0;
+}
+.lcd-screen canvas {
+  width: 100%;
+  height: 100%;
+}
+.lcd-widget-targets {
+  position: absolute;
+  inset: 0;
+  touch-action: none;
+}
+.lcd-widget-targets[data-grid='true'] {
+  background:
+    linear-gradient(#ffffff29 1px, transparent 1px),
+    linear-gradient(90deg, #ffffff29 1px, transparent 1px);
+  background-size: 5% 5%;
+}
+.lcd-studio .lcd-widget-targets button {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  cursor: grab;
+  touch-action: none;
+  padding: 0;
+  min-height: 10px;
+  min-width: 10px;
+  border: 1px dashed transparent;
+  border-radius: 4px;
+  background: transparent;
+}
+.lcd-widget-targets button[data-active='true'],
+.lcd-widget-targets button:focus-visible {
+  outline: 1px solid #bfa0ff;
+  box-shadow: 0 0 0 2px #07060bd9;
+}
+.lcd-widget-targets button:active {
+  cursor: grabbing;
+}
+.lcd-widgets,
+.layer-stack,
+.layer-edit,
+.layer-picker,
+.layer-placement {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.lcd-widgets {
+  gap: 16px;
+  font-size: 13px;
+}
+.layer-heading,
+.layer-heading h3,
+.layer-actions,
+.layer-format,
+.layer-color,
+.layer-value {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.layer-heading,
+.layer-format,
+.layer-value {
+  justify-content: space-between;
+}
+.lcd-studio .layer-heading h3,
+.layer-placement summary {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 650;
+  text-transform: none;
+  letter-spacing: 0;
+  color: #f2f3f6;
+}
+.layer-heading h3 span {
+  color: #a7acb6;
+  font:
+    500 12px 'Segoe UI',
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.lcd-studio .lcd-widgets button {
+  display: flex;
+  align-items: center;
+  padding: 6px 9px;
+  font-size: 13px;
+}
+.lcd-studio .lcd-widgets .layer-heading .layer-add {
+  color: var(--lcd-accent);
+  background: color-mix(in srgb, var(--lcd-accent) 8%, transparent);
+  border-color: color-mix(in srgb, var(--lcd-accent) 27%, transparent);
+  font-weight: 600;
+  gap: 4px;
+}
+.lcd-widget-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.lcd-studio .lcd-widgets .lcd-widget-grid button {
+  justify-content: flex-start;
+  min-height: 36px;
+  font-size: 12px;
+}
+.lcd-widget-grid svg {
+  color: var(--lcd-accent);
+}
+.layer-picker {
+  background: #121418;
+  padding: 12px;
+  border: 1px solid var(--lcd-line);
+  border-radius: 10px;
+}
+.layer-list {
+  display: grid;
+  gap: 5px;
+  max-height: 127px;
+  overflow: auto;
+  scrollbar-width: thin;
+  position: relative;
+  grid-template-columns: minmax(0, 1fr);
+}
+.lcd-studio .lcd-widgets .layer-list button {
+  justify-content: flex-start;
+  gap: 10px;
+  height: 38px;
+}
+.layer-list button span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: left;
+  flex: 1;
+}
+.layer-list svg {
+  flex: none;
+}
+.layer-edit,
+.layer-placement {
+  padding-top: 14px;
+  border-top: 1px solid var(--lcd-line);
+}
+.layer-edit,
+.layer-placement .lcd-crop {
+  color: #c1c6d1;
+}
+.lcd-studio .lcd-widgets .layer-actions button {
+  background: transparent;
+  border: 1px solid transparent;
+  padding: 5px;
+  min-height: 29px;
+  min-width: 29px;
+  color: #cbcfd7;
+}
+.layer-actions {
+  gap: 3px;
+}
+.lcd-studio .lcd-widgets .layer-actions button:hover:not(:disabled) {
+  background: #30353d;
+  color: white;
+}
+.lcd-studio .lcd-widgets .layer-actions [data-widget='delete']:hover {
+  color: #ff8989;
+  background: #462328;
+}
+.layer-content {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 7px;
+}
+.lcd-studio .lcd-widgets .layer-content input[type='text'] {
+  background: #101215;
+  border-color: var(--lcd-line);
+  min-height: 36px;
+}
+.lcd-widget-reading {
+  font:
+    600 14px 'Segoe UI',
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  background: #101215;
+  border-radius: 6px;
+  padding: 7px 12px;
+}
+.lcd-studio .layer-color input[type='color'] {
+  appearance: none;
+  background: none;
+  border: 1px solid #464950;
+  border-radius: 7px;
+  width: 42px;
+  height: 26px;
+  padding: 3px;
+  cursor: pointer;
+}
+.layer-color input::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+.layer-color input::-webkit-color-swatch {
+  border-radius: 4px;
+  border: 0;
+}
+.lcd-widgets .lcd-widget-toggle {
+  gap: 6px;
+  font-size: 13px;
+  cursor: pointer;
+}
+.lcd-widgets input[type='checkbox'] {
+  margin: 0;
+  width: 14px;
+  height: 14px;
+}
+.lcd-widgets .lcd-crop label {
+  grid-template-columns: 52px minmax(0, 1fr) 52px;
+  font-variant-numeric: tabular-nums;
+}
+.lcd-widgets .lcd-crop output {
+  text-align: right;
+}
+.layer-placement {
+  gap: 7px;
+}
+.layer-placement summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+  list-style: none;
+}
+.layer-placement summary svg {
+  order: 1;
+  color: #b6bcc7;
+}
+.layer-placement details[open] summary svg {
+  transform: rotate(90deg);
+}
+.layer-placement .lcd-crop {
+  margin-block: 13px;
+  gap: 12px;
+}
+.lcd-widgets :is(button, summary, input):focus-visible {
+  outline: 2px solid var(--lcd-accent);
+  outline-offset: -2px;
+}
+@container (max-width:800px) {
+  .lcd-studio .lcd-widgets .lcd-widget-grid button {
+    padding-inline: 4px;
+    gap: 4px;
+  }
+  .layer-picker {
+    padding: 6px;
+  }
+  .lcd-studio .lcd-widgets .lcd-widget-grid svg {
+    width: 14px;
+  }
+  .lcd-widgets .lcd-crop label {
+    grid-template-columns: 43px minmax(0, 1fr) 47px;
+  }
+}
+
+.hardware-lcd {
+  background: #151626;
+  padding: 10px;
+  border: 1px solid #383651;
+  border-radius: 10px;
+  margin-bottom: 8px;
+}
+.hardware-lcd small {
+  display: block;
+  margin-top: 6px;
+}
+.hardware-lcd select {
+  max-width: 95px;
 }

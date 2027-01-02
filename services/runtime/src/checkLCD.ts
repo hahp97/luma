@@ -1,3 +1,4 @@
+import { checkVideo } from './checkVideo'
 import type { BrowserWindow } from 'electron'
 import { setTimeout as wait } from 'node:timers/promises'
 import fs from 'node:fs'
@@ -29,6 +30,19 @@ export async function checkLCD(
   editor.setSize(1440, 860)
   await click(editor, '[data-language=vi]')
   await Promise.all(all.map((w) => until(w, "document.documentElement.lang==='en'")))
+  await click(editor, 'nav button[title="Settings"]')
+  await until(editor, "!!document.querySelector('[data-ws=name]')")
+  await run(
+    editor,
+    `(()=>{const i=document.querySelector('[data-ws=name]'); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(i,'Smoke');i.dispatchEvent(new Event('input',{bubbles:true}))})()`,
+  )
+  await click(editor, '[data-ws=save]')
+  await until(editor, "!!document.querySelector('[data-ws=profile] option[value=Smoke]')")
+  await capture(editor, dir, 'workspace')
+  await click(editor, '[data-ws=apply]')
+  await click(editor, '[data-ws=confirm]')
+  await until(editor, "!document.querySelector('[data-ws=confirm]')")
+  await run(editor, "window.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}))")
   await click(editor, 'nav button[title="LCD Studio"]')
   await until(editor, `document.querySelector('[data-lcd=import]')?.innerText.trim()==='Import'`)
   const sample = fs.readFileSync(path.resolve(dir, '../../docs/Midnight.luma-lcd.json'), 'utf8')
@@ -42,6 +56,35 @@ export async function checkLCD(
   await click(editor, '[data-lcd=save]')
   await until(lcd, "document.querySelector('.lcd-profiles')?.options.length>=2")
   await capture(editor, dir, 'lcd-studio')
+  const select = async (selector: string, value: string) => {
+    await run(
+      editor,
+      `(()=>{const input=document.querySelector('${selector}');input.value='${value}';input.dispatchEvent(new Event('change',{bubbles:true}))})()`,
+    )
+    await wait(100)
+  }
+  await click(editor, '[data-pane=advanced]')
+  await click(editor, '.lcd-sync input')
+  await select('[data-link=port]', '2')
+  await select('[data-link=led]', '119')
+  await until(lcd, "document.querySelector('[data-link=led]')?.value==='119'")
+  await run(editor, "window.luma.send({op:'transport',action:'stop'})")
+  await run(editor, "window.luma.send({op:'brightness',value:100})")
+  await run(editor, "window.luma.send({op:'pixel',port:2,index:119,color:0x47acdd})")
+  await until(lcd, "document.querySelector('.lcd-studio input[type=color]').value==='#47acdd'")
+  await select('[data-link=profile]', 'Midnight')
+  await until(
+    lcd,
+    "!!document.querySelector('[data-link=clear]') && !document.querySelector('.lcd-sync input').checked",
+  )
+  await click(editor, '[data-pane=layout]')
+  await click(editor, '[data-lcd=rotate]')
+  await until(lcd, "document.querySelector('.lcd-stage canvas').height===480")
+  await click(editor, '[data-link=reload]')
+  await until(lcd, "document.querySelector('.lcd-stage canvas').height===320")
+  await click(editor, '[data-link=clear]')
+  await until(lcd, "!document.querySelector('[data-link=clear]')")
+  console.log('Scene link, profile restore and LED source address OK')
   await click(lcd, '[data-lcd=rotate]')
   await until(
     lcd,
@@ -71,6 +114,19 @@ export async function checkLCD(
   const exported = JSON.parse((await exportFile('export', 'portrait.luma-lcd.json')).toString())
   if (!exported.profile.portrait || exported.profile.name !== 'Midnight')
     throw Error('LCD profile export failed')
+  await click(editor, '[data-pane=widgets]')
+  await click(editor, '[data-widget-add=text]')
+  await until(lcd, "!!document.querySelector('[data-widget-index]')")
+  await run(
+    editor,
+    `document.querySelector('[data-widget-index]').dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true}))`,
+  )
+  await until(editor, "document.querySelector('[data-widget=x]').value==='51'")
+  await click(editor, '[data-widget=delete]')
+  await until(lcd, "!document.querySelector('[data-widget-index]')")
+  console.log('Widget editing and workspace save / apply OK')
+  await click(editor, '[data-pane=layout]')
+  await checkVideo(lcd, editor, dir)
   editor.setSize(960, 690)
   await wait(200)
   await until(editor, 'document.documentElement.scrollWidth<=innerWidth')

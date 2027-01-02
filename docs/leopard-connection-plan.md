@@ -1,6 +1,14 @@
-# Leopard hub connection plan
+# Windows output and Leopard connection plan
 
-**Current boundary** — Luma operates entirely on virtual devices. Keep simulation as the default. This plan grants no permission to enumerate, open, read or write hardware. Leave the vendor app, motherboard fan curve and PWM cable untouched.
+## Tested configuration in 0.11.0
+
+The local Windows controller identified as 1A86:8042 rev 3000 on COM3. The app resolves the port at connection time. The installed lighting profile reports firmware 1.2, with six LED counts of 60/20/120/20/60/88. An exclusive 2,000,000 baud 8N1 session sends the address layout once before its first RGB frame. An RGB frame is 1,113 bytes. The static test changed the lights and the controller returned a five-byte response. A 108-frame chase exercised 12, 18 and 24 FPS targets. Host writes are not proof of per-LED mapping or panel refresh.
+
+The LCD replied with PM 64 and SUB 1. The user confirmed a correctly oriented test image. The sender uses WinUSB with a 64-byte header, 16 KiB bulk writes, 1600 × 720 JPEG frames and a default 180-degree rotation. References include the [bulk transport notes](https://github.com/Lexonight1/thermalright-trcc-linux/blob/main/doc/REFERENCE_TECHNICAL.md) and [device rotation table](https://github.com/Lexonight1/thermalright-trcc-linux/blob/main/src/trcc/core/protocol.py). No vendor utility is killed or restarted. Exit the utility before connecting, stop output and relaunch it to recover vendor control.
+
+## Original virtual design and checklist (0.8.0)
+
+**Original boundary** — Luma operates entirely on virtual devices. Keep simulation as the default. This plan grants no permission to enumerate, open, read or write hardware. Leave the vendor app, motherboard fan curve and PWM cable untouched.
 
 ## What the source establishes
 
