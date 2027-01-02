@@ -203,7 +203,7 @@ export async function checkStudio(w: BrowserWindow, dir: string, monitor: Browse
   await status("s.studio.event==='wake'&&s.studio.progress>0")
   await status("s.studio.event==='normal'&&s.studio.playing&&s.frame.flat().some(Boolean)")
   await click('Thư viện cảnh')
-  const afterglow = fs.readFileSync(path.join(dir, '../../docs/Afterglow.luma-scene.json'), 'utf8')
+  const afterglow = fs.readFileSync(path.join(__dirname, '../../../docs/Afterglow.luma-scene.json'), 'utf8')
   await run(
     `(()=>{const el=document.querySelector('.st-dialog input[type=file]'),dt=new DataTransfer();dt.items.add(new File([${JSON.stringify(afterglow)}],'Afterglow.json',{type:'application/json'}));el.files=dt.files;el.dispatchEvent(new Event('change',{bubbles:true}))})()`,
   )
@@ -219,7 +219,7 @@ export async function checkStudio(w: BrowserWindow, dir: string, monitor: Browse
   await capture(w, dir, 'afterglow')
   await click('Effect Designer')
   await click('Thư viện cảnh')
-  const example = fs.readFileSync(path.join(dir, '../../docs/first-light.luma-scene.json'), 'utf8')
+  const example = fs.readFileSync(path.join(__dirname, '../../../docs/first-light.luma-scene.json'), 'utf8')
   await run(
     "(()=>{const el=document.querySelector('.st-dialog input[type=file]'),dt=new DataTransfer();dt.items.add(new File([" +
       JSON.stringify(example) +

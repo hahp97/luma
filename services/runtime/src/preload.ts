@@ -7,6 +7,7 @@ ipcRenderer.on('desktop:tab', (_event, id: AppId) => {
   else pending = id
 })
 const api: Bridge = {
+  pawnInfo: () => ipcRenderer.invoke('desktop:pawn-info'),
   foreground: () => ipcRenderer.invoke('desktop:foreground'),
   output: (id, action, options) => ipcRenderer.invoke('output:control', id, action, options),
   screen: (data) => ipcRenderer.invoke('output:screen', data),

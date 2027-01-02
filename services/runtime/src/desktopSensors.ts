@@ -1,4 +1,5 @@
 import { execFile, spawn, type ChildProcessWithoutNullStreams } from 'node:child_process'
+import { PackageReader, type CpuReading } from './cpuReader'
 import { afterburnerSource } from './afterburner'
 import { readLeopard } from './leopardSensors'
 import { cpus } from 'node:os'
@@ -10,6 +11,7 @@ export type Metrics = {
   gpu: number | null
   cpuTemp: number | null
   cpuSource?: string
+  cpuReader?: CpuReading['state']
   gpuTemp: number | null
   cpuMHz: number | null
   gpuMHz: number | null
@@ -181,7 +183,7 @@ function Read-Trcc($result) {
 }
 
 while ($null -ne ($line = [Console]::ReadLine())) {
-  if ($line -notmatch '^(\d+) (foreground|metrics|metricsGpu|devices)$') { continue }
+  if ($line -notmatch '^(\d+) (foreground|metrics|metricsGpu|native|nativeGpu|devices)$') { continue }
   $request = [long]$Matches[1]
   $command = $Matches[2]
   $value = $null
@@ -192,17 +194,20 @@ while ($null -ne ($line = [Console]::ReadLine())) {
       $value = Read-Devices
     } else {
       $value = @{}
-      $value.leopard = (Get-Process -Name SystemInfos -ErrorAction SilentlyContinue | Select-Object -First 1).Id
-      try { Read-Trcc $value } catch {}
-      if (!$value.cpuTemp) { try { Read-Afterburner $value } catch {} }
+      $native = $command -like 'native*'
+      if (!$native) {
+        $value.leopard = (Get-Process -Name SystemInfos -ErrorAction SilentlyContinue | Select-Object -First 1).Id
+        try { Read-Trcc $value } catch {}
+        if (!$value.cpuTemp) { try { Read-Afterburner $value } catch {} }
+      }
       if (!$value.cpuMHz) { try { $value.cpuMHz = Read-Clock } catch {} }
-      if (!$value.cpuTemp -or $command -eq 'metricsGpu') { try { Read-Monitor $value } catch {} }
-      if (!$value.cpuTemp -or ($command -eq 'metricsGpu' -and !$value.gpuTemp)) {
+      if ((!$native -and !$value.cpuTemp) -or $command -like '*Gpu') { try { Read-Monitor $value } catch {} }
+      if ((!$native -and !$value.cpuTemp) -or ($command -like '*Gpu' -and !$value.gpuTemp)) {
         $zones = Read-NamedThermalZones
         if (!$value.cpuTemp) { $value.cpuTemp = $zones.cpuTemp; $value.cpuSource='ACPI' }
         if (!$value.gpuTemp) { $value.gpuTemp = $zones.gpuTemp }
       }
-      if ($command -eq 'metricsGpu') { try { $value.gpu = Read-GpuLoad } catch {} }
+      if ($command -like '*Gpu') { try { $value.gpu = Read-GpuLoad } catch {} }
     }
   } catch {}
   [Console]::WriteLine((@{ id = $request; value = $value } | ConvertTo-Json -Compress))
@@ -211,7 +216,7 @@ while ($null -ne ($line = [Console]::ReadLine())) {
 
 const command = Buffer.from(source, 'utf16le').toString('base64')
 
-type Request = 'foreground' | 'metrics' | 'metricsGpu' | 'devices'
+type Request = 'native' | 'nativeGpu' | 'foreground' | 'metrics' | 'metricsGpu' | 'devices'
 type Pending = { resolve: (value: unknown) => void; timer: NodeJS.Timeout }
 
 class WindowsMetricsProcess {
@@ -336,6 +341,7 @@ export function normalizeMetrics(value: unknown, cpu: number | null): Metrics {
 }
 
 const reader = new WindowsMetricsProcess()
+const packageReader = new PackageReader()
 let previousCpu: CpuTimes | undefined
 let foregroundRequest: Promise<string> | null = null
 let cachedForeground = { time: 0, name: '' }
@@ -437,6 +443,16 @@ export function mergeSensors(
   return sample
 }
 
+export function applyPackage(sample: Metrics, reading: CpuReading): Metrics {
+  if (reading.state !== 'ready') return { ...sample, cpuReader: reading.state }
+  return {
+    ...sample,
+    cpuTemp: reading.temperature,
+    cpuSource: 'Luma · Intel CPU Package',
+    cpuReader: 'ready',
+  }
+}
+
 export async function systemMetrics(): Promise<Metrics> {
   if (process.argv.includes('--smoke')) return { ...emptyMetrics }
   const version = generation
@@ -444,13 +460,21 @@ export async function systemMetrics(): Promise<Metrics> {
   const cpu = previousCpu ? cpuLoad(previousCpu, now) : null
   previousCpu = now
   if (process.platform !== 'win32') return normalizeMetrics(null, cpu)
-  const nvidia = await nvidiaMetrics()
+  const [nvidia, local] = await Promise.all([nvidiaMetrics(), packageReader.sample()])
   if (generation !== version) return { ...emptyMetrics }
   const needsFallback = Object.values(nvidia).some((v) => v === null)
-  const raw = await reader.query(needsFallback ? 'metricsGpu' : 'metrics')
+  const raw = await reader.query(
+    local.state === 'ready'
+      ? needsFallback
+        ? 'nativeGpu'
+        : 'native'
+      : needsFallback
+        ? 'metricsGpu'
+        : 'metrics',
+  )
   const leopard = await readLeopard((raw as { leopard?: unknown } | null)?.leopard)
   if (generation !== version) return { ...emptyMetrics }
-  const sample = mergeSensors(raw, cpu, leopard)
+  const sample = applyPackage(mergeSensors(raw, cpu, leopard), local)
   return {
     ...sample,
     gpu: nvidia.gpu ?? sample.gpu,
@@ -462,6 +486,7 @@ export async function systemMetrics(): Promise<Metrics> {
 export function stopWindowsMetrics(): void {
   generation++
   reader.stop()
+  packageReader.stop()
   cachedForeground = { name: '', time: 0 }
   foregroundRequest = null
   previousCpu = undefined

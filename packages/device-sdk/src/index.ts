@@ -29,6 +29,8 @@ export type Command =
 export type Output = 'led' | 'lcd'
 export type OutputState = { active: boolean; ready: boolean; frames: number; error: string }
 export type OutputOptions = { level: number; source: number; rate: number; custom?: number[] }
+export type CpuReaderState =
+  'ready' | 'missing' | 'unsupported' | 'setup' | 'denied' | 'offline' | 'unavailable'
 export interface Snapshot {
   ledStart?: number
   devices?: { cpu: string; gpu: string; led: string; lcd: string }
@@ -37,6 +39,7 @@ export interface Snapshot {
     gpu: number | null
     cpuTemp: number | null
     cpuSource?: string
+    cpuReader?: CpuReaderState
     gpuTemp: number | null
     cpuMHz?: number | null
     gpuMHz?: number | null
@@ -61,6 +64,7 @@ export interface DeviceDriver {
   tick(): boolean
 }
 export interface Bridge {
+  pawnInfo(): Promise<void>
   foreground(): Promise<string>
   output(id: Output, action: 'start' | 'stop' | 'configure', options?: OutputOptions): Promise<void>
   screen(data: Uint8Array): Promise<boolean>

@@ -564,6 +564,11 @@
   padding: 8px 18px;
 }
 
+#lh-cpu-help .pawn-info {
+  margin: 0 8px 8px 0;
+  color: var(--lime);
+  background: #282d34;
+}
 .lh-emblem {
   position: absolute;
   inset: 42%;

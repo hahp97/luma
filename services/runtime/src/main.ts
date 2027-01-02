@@ -1,4 +1,4 @@
-import { systemDevices, systemMetrics, stopWindowsMetrics } from './desktopSensors'
+import { applyPackage, systemDevices, systemMetrics, stopWindowsMetrics } from './desktopSensors'
 import { Physical, startBrightness } from './physical'
 import {
   startDesktop,
@@ -28,7 +28,7 @@ import {
 } from '../../../packages/device-sdk/src/studio'
 import { compile, parseLayout, unpack, capacities } from '../../../packages/device-sdk/src/compile'
 import { checkEditor, capture } from './checkEditor'
-import { app, BrowserWindow, ipcMain, session } from 'electron'
+import { app, BrowserWindow, ipcMain, session, shell } from 'electron'
 import path from 'node:path'
 import fs from 'node:fs'
 import { VirtualDevice } from '../../../drivers/virtual/src/index'
@@ -60,10 +60,14 @@ function disconnect() {
   if (lcd.status.active) lcd.stop()
 }
 const target = process.argv.find((a) => a.startsWith('--app='))?.slice(6) as AppId
+const installed = app.isPackaged && fs.existsSync(path.join(root, 'installed.flag'))
+const checkCache = installed ? path.join(app.getPath('temp'), 'Luma-checks') : path.join(root, '.cache')
 const userData =
   app.isPackaged && !check
-    ? path.join(path.dirname(process.execPath), 'Data')
-    : path.join(root, '.cache', check ? 'smoke' : 'local')
+    ? installed
+      ? path.join(app.getPath('appData'), 'Luma')
+      : path.join(path.dirname(process.execPath), 'Data')
+    : path.join(checkCache, check ? 'smoke' : 'local')
 fs.mkdirSync(userData, { recursive: true })
 app.setPath('userData', userData)
 app.disableHardwareAcceleration()
@@ -245,9 +249,35 @@ async function checkFan() {
   }
   return true
 }
+async function checkWorkspace(w: BrowserWindow, dir: string) {
+  await checkShell(w, dir)
+  for (const state of ['missing', 'ready'] as const) {
+    metrics = applyPackage(emptyMetrics, state === 'ready' ? { state, temperature: 42 } : { state })
+    broadcast()
+    const selector = '#lh-cpu-help [data-cpu-reader="' + state + '"]'
+    for (let attempt = 0; attempt < 30; attempt++) {
+      if (
+        await w.webContents.executeJavaScript(
+          '!!document.querySelector(' + JSON.stringify(selector) + ')',
+        )
+      )
+        break
+      await new Promise((resolve) => setTimeout(resolve, 90))
+    }
+    const ok = await w.webContents.executeJavaScript(`(() => {
+      const info=document.querySelector('#lh-cpu-help [data-cpu-reader]')
+      const reading=document.querySelector('.lh-chip dd')?.textContent
+      return info?.dataset.cpuReader==='${state}' && (${state === 'ready'} ?
+        reading.startsWith('42') && !document.querySelector('.pawn-info') :
+        reading.startsWith('—') && !!document.querySelector('.pawn-info'))
+    })()`)
+    if (!ok) throw Error('CPU temperature UI check failed: ' + state)
+  }
+  console.log('CPU temperature UI, missing driver and built-in reading OK (synthetic)')
+}
 async function smoke() {
   await session.defaultSession.clearStorageData({ storages: ['localstorage', 'indexdb'] })
-  const dir = path.join(root, '.cache', 'checks')
+  const dir = path.join(checkCache, 'checks')
   fs.mkdirSync(dir, { recursive: true })
   if (sensorCheck) {
     // Optional read-only inventory check. The check flag still blocks every physical output IPC.
@@ -274,6 +304,9 @@ async function smoke() {
         if (displayed !== metrics.cpuSource) throw Error('Missing temperature source')
       }
       await capture(w, dir, 'system-overview')
+      await w.webContents.executeJavaScript("document.querySelector('.lh-help').click()")
+      await capture(w, dir, 'system-cpu')
+      await w.webContents.executeJavaScript("document.querySelector('#lh-cpu-help').hidePopover()")
       await w.webContents.executeJavaScript("document.querySelector('[data-tab=lcd]').click()")
       await new Promise((resolve) => setTimeout(resolve, 950))
       await capture(w, dir, 'system-lcd')
@@ -284,7 +317,7 @@ async function smoke() {
     return
   }
   if (process.argv.includes('--shell-only')) {
-    await checkShell(await open('designer'), dir)
+    await checkWorkspace(await open('designer'), dir)
     app.exit(0)
     return
   }
@@ -327,7 +360,7 @@ async function smoke() {
   await session.defaultSession.clearStorageData({ storages: ['localstorage', 'indexdb'] })
   const designer = await open('designer')
   for (const [id, w] of windows) if (id !== 'designer') w.destroy()
-  await checkShell(designer, dir)
+  await checkWorkspace(designer, dir)
   app.exit(0)
 }
 async function boot() {
@@ -367,6 +400,10 @@ async function boot() {
     )
       throw Error('Invalid monitor request')
     return hubs[id].recording(id === 0 ? 'A' : 'B')
+  })
+  ipcMain.handle('desktop:pawn-info', async (e) => {
+    if (check || windows.get('designer')?.webContents !== e.sender) throw Error('Unavailable')
+    await shell.openExternal('https://pawnio.eu/')
   })
   ipcMain.handle('desktop:foreground', (e) =>
     !check && windows.get('designer')?.webContents === e.sender ? foreground() : '',
@@ -482,7 +519,16 @@ async function boot() {
         broadcast()
       },
     })
-    powerMonitor.on('suspend', disconnect)
+    powerMonitor.on('suspend', () => {
+      disconnect()
+      stopWindowsMetrics()
+      metrics = emptyMetrics
+    })
+    powerMonitor.on('resume', () => {
+      stopWindowsMetrics()
+      metrics = emptyMetrics
+      broadcast()
+    })
     powerMonitor.on('lock-screen', disconnect)
     await open(
       modules.includes(target) ? target : 'designer',

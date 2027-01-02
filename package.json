@@ -1,12 +1,13 @@
 {
   "name": "luma",
   "private": true,
-  "version": "0.12.0",
+  "version": "0.13.0",
   "type": "module",
   "packageManager": "pnpm@10.32.1",
   "scripts": {
     "native": "node scripts/native.mjs",
     "portable": "pnpm build && node scripts/portable.mjs",
+    "installer": "pnpm build && node scripts/portable.mjs --installer",
     "bench": "node --import tsx scripts/bench.ts",
     "build": "pnpm native && turbo run build",
     "check": "tsc --noEmit",

@@ -45,7 +45,7 @@ export async function checkLCD(
   await run(editor, "window.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}))")
   await click(editor, 'nav button[title="LCD Studio"]')
   await until(editor, `document.querySelector('[data-lcd=import]')?.innerText.trim()==='Import'`)
-  const sample = fs.readFileSync(path.resolve(dir, '../../docs/Midnight.luma-lcd.json'), 'utf8')
+  const sample = fs.readFileSync(path.resolve(__dirname, '../../../docs/Midnight.luma-lcd.json'), 'utf8')
   await run(
     editor,
     `(()=>{const input=document.querySelector('.lcd-json'),dt=new DataTransfer()

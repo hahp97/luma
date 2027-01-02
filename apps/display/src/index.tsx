@@ -643,8 +643,8 @@ export default function Display({ s }: PanelProps) {
             {p.widgets[selected]?.kind === 'cpuTemp' && metrics && metrics.cpuTemp === null && (
               <small>
                 {t(
-                  'Chưa có nhiệt độ CPU. Khi đã thoát cả hai app hãng, hãy dùng MSI Afterburner hoặc LibreHardwareMonitor.',
-                  'CPU temperature unavailable. If both vendor apps are closed, use MSI Afterburner or LibreHardwareMonitor.',
+                  'Chưa có nhiệt độ CPU. Xem hướng dẫn tại Tổng quan → Nhiệt độ CPU ⓘ.',
+                  'CPU temperature unavailable. See Overview → CPU temperature ⓘ.',
                 )}
               </small>
             )}

@@ -1,3 +1,4 @@
+import { createInstaller } from './installer.mjs'
 import { createRequire } from 'node:module'
 import { execFileSync } from 'node:child_process'
 import {
@@ -17,6 +18,7 @@ const require = createRequire(import.meta.url)
 const root = fileURLToPath(new URL('../', import.meta.url))
 const { version, main } = JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8'))
 if (!/^\d+\.\d+\.\d+(?:-[a-z0-9.]+)?$/.test(version)) throw Error('Invalid package version')
+const installer = process.argv.includes('--installer')
 const name = 'Luma-' + version + '-win-x64'
 const output = path.join(root, 'dist')
 mkdirSync(output, { recursive: true })
@@ -37,6 +39,7 @@ execFileSync(iconBuilder, [path.join(dir, 'Luma.exe'), path.join(root, 'assets',
   windowsHide: true,
 })
 mkdirSync(app, { recursive: true })
+if (installer) writeFileSync(path.join(app, 'installed.flag'), version)
 writeFileSync(
   path.join(app, 'package.json'),
   JSON.stringify({ name: 'luma', productName: 'Luma', version, main }),
@@ -51,6 +54,19 @@ for (const item of [
   'services/runtime/dist/effectWorker.cjs',
   'services/runtime/luma.node',
   'services/runtime/LumaOutput.exe',
+  ...[
+    'LumaCpu.exe',
+    'LibreHardwareMonitorLib.dll',
+    'System.Buffers.dll',
+    'System.Memory.dll',
+    'System.Numerics.Vectors.dll',
+    'System.Runtime.CompilerServices.Unsafe.dll',
+    'LICENSE-LibreHardwareMonitor.txt',
+    'THIRD-PARTY-NOTICES-LibreHardwareMonitor.txt',
+    'LICENSE-DotNet.txt',
+    'THIRD-PARTY-NOTICES-DotNet.txt',
+    'Source.txt',
+  ].map((name) => 'services/runtime/sensor/' + name),
   'docs/first-light.luma-scene.json',
   'docs/Afterglow.luma-scene.json',
   'docs/Midnight.luma-lcd.json',
@@ -85,22 +101,30 @@ writeFileSync(
     'Connections > Send to LEDs shows the starting level. No physical PWM or pump commands.',
     'LCD display > Send to LCD targets Wonder Vision 87AD:70DB PM64 SUB1. Switch tabs freely.',
     'Stop both outputs before opening vendor software. Closing to tray may keep streaming.',
-    'Extract the entire folder to a writable location, then open Luma.exe.',
+    installer
+      ? 'Launch Luma from the Start menu.'
+      : 'Extract the entire folder to a writable location, then open Luma.exe.',
     'Click English in the sidebar to switch languages. Select Tieng Viet to switch back.',
     'Open LCD display > Add local video / GIF and choose Samples/Orbit.webm. Use In and Out to trim.',
     'Choose a layout to overlay video, save the profile and link it to a Studio scene.',
     'For a 2400 x 1080 virtual canvas, click Wonder Vision in LCD Studio. Use Split or Swap sides.',
     'Effects > LED brightness adjusts all six ports. USB starts at up to 5% unless you move the slider.',
     'Overview > CPU temperature > Info shows the current sensor source. A dash means no reading.',
-    'With both vendor apps closed, use CPU temperature monitoring in MSI Afterburner or LibreHardwareMonitor.',
+    'Intel CPU package temperature requires the Luma MSI and the official signed PawnIO driver from https://pawnio.eu/.',
+    'The installer registers Luma CPU on demand. It does not install a driver. Other sensors remain available.',
     'Open LCD display > Import and choose Samples/Midnight.luma-lcd.json.',
     'Open Effects > Cảnh > Nhập JSON and choose Samples/Afterglow.luma-scene.json.',
     'Select Horizon > Designer and click the middle diamond to edit the eight-second palette.',
-    'Settings and scenes are stored in the Data folder next to Luma.exe.',
-    'Keep this folder private. Share the original ZIP or exported JSON instead.',
+    installer
+      ? 'Settings and scenes are in %APPDATA%/Luma.'
+      : 'Settings and scenes are stored in the Data folder next to Luma.exe.',
+    'Keep this folder private. Share the original package or exported JSON instead.',
   ].join('\r\n'),
 )
-const zip = name + '.zip'
-execFileSync('tar.exe', ['-a', '-cf', zip, name], { cwd: staging, windowsHide: true })
-renameSync(path.join(staging, zip), path.join(output, zip))
-console.log(path.join(output, zip))
+if (installer) createInstaller(dir, output, version)
+else {
+  const zip = name + '.zip'
+  execFileSync('tar.exe', ['-a', '-cf', zip, name], { cwd: staging, windowsHide: true })
+  renameSync(path.join(staging, zip), path.join(output, zip))
+  console.log(path.join(output, zip))
+}

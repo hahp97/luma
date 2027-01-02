@@ -131,7 +131,51 @@ const Display = memo(function Display({ en }: { en: boolean }) {
 
 type Reading = number | null | undefined
 const value = (n: Reading) => (n != null && Number.isFinite(n) ? Math.round(n) : '—')
-function SensorHelp({ en, source }: { en: boolean; source?: string }) {
+type SensorState = NonNullable<Snapshot['metrics']>['cpuReader']
+function sensorNote(state: SensorState, en: boolean) {
+  const t = (vi: string, english: string) => (en ? english : vi)
+  switch (state) {
+    case 'ready':
+      return t(
+        'Luma đang đọc nhiệt độ CPU trực tiếp. Bạn có thể đóng cả hai ứng dụng hãng.',
+        'Luma is reading CPU package temperature directly. Both vendor apps can stay closed.',
+      )
+    case 'missing':
+      return t(
+        'Để Luma tự đọc CPU, hãy cài PawnIO bản chính thức có chữ ký. Luma sẽ kiểm tra lại trong 15 giây.',
+        'Install the official signed PawnIO driver for standalone CPU temperature. Luma checks again within 15 seconds.',
+      )
+    case 'setup':
+      return t(
+        'Chạy bộ cài Luma .msi để thêm dịch vụ đo nhiệt độ CPU.',
+        'Run the Luma MSI installer to add the CPU temperature service.',
+      )
+    case 'denied':
+      return t(
+        'Dịch vụ Luma CPU chưa khởi động được. Hãy chạy Repair từ bộ cài Luma.',
+        'The Luma CPU service could not start. Use Repair in the Luma installer.',
+      )
+    case 'unsupported':
+      return t(
+        'Bộ đọc tích hợp hiện hỗ trợ CPU Intel. Luma sẽ tìm nguồn cảm biến có sẵn.',
+        'The built-in reader currently supports Intel CPUs. Luma checks for other available sensors.',
+      )
+    case 'unavailable':
+      return t(
+        'Chưa có số đo CPU hợp lệ. Kiểm tra PawnIO bản chính thức và khởi động lại nếu bộ cài yêu cầu.',
+        'No valid package reading. Check the official PawnIO installation and restart if its installer requests it.',
+      )
+    case 'offline':
+      return t(
+        'Dịch vụ CPU chưa phản hồi. Luma sẽ tự thử lại.',
+        'The CPU reader is unavailable. Luma will retry automatically.',
+      )
+    default:
+      return t('Luma đang kiểm tra các nguồn cảm biến.', 'Checking sensor sources.')
+  }
+}
+function SensorHelp({ en, source, reader }: { en: boolean; source?: string; reader?: SensorState }) {
+  const [linkError, setLinkError] = useState(false)
   return (
     <>
       <button
@@ -152,11 +196,16 @@ function SensorHelp({ en, source }: { en: boolean; source?: string }) {
               ? 'No sensor reporting yet.'
               : 'Chưa có dữ liệu cảm biến.'}
         </p>
-        <p>
-          {en
-            ? 'Close TRCC for LCD output and Jungle Leopard for LED output. Luma looks for another sensor automatically. With both closed, enable CPU temperature in MSI Afterburner or use LibreHardwareMonitor via WMI.'
-            : 'Thoát TRCC khi phát LCD và Jungle Leopard khi phát LED. Luma tự tìm nguồn khác. Khi tắt cả hai, bạn có thể bật CPU temperature trong MSI Afterburner hoặc dùng LibreHardwareMonitor qua WMI.'}
-        </p>
+        <p data-cpu-reader={reader}>{sensorNote(reader, en)}</p>
+        {(reader === 'missing' || reader === 'unavailable') && (
+          <button
+            className="pawn-info"
+            onClick={() => void window.luma.pawnInfo().catch(() => setLinkError(true))}
+          >
+            {en ? 'Visit PawnIO website ↗' : 'Mở trang PawnIO ↗'}
+          </button>
+        )}
+        {linkError && <p>https://pawnio.eu/</p>}
         <button popoverTarget="lh-cpu-help" popoverTargetAction="hide">
           {en ? 'Close' : 'Đóng'}
         </button>
@@ -170,6 +219,7 @@ function Processor({
   gpu,
   temperature,
   source,
+  reader,
   clock,
   load,
 }: {
@@ -177,6 +227,7 @@ function Processor({
   gpu?: boolean
   temperature: Reading
   source?: string
+  reader?: SensorState
   clock: Reading
   load: Reading
 }) {
@@ -199,7 +250,7 @@ function Processor({
           <div key={label}>
             <dt>
               {label}
-              {i === 0 && !gpu && <SensorHelp en={en} source={source} />}
+              {i === 0 && !gpu && <SensorHelp en={en} source={source} reader={reader} />}
             </dt>
             <dd>
               {reading}
@@ -288,6 +339,7 @@ export default function Home({ s, go }: { s: Snapshot; go: (tab: Tab) => void })
             name={devices?.cpu}
             temperature={metrics?.cpuTemp}
             source={metrics?.cpuSource}
+            reader={metrics?.cpuReader}
             clock={metrics?.cpuMHz}
             load={metrics?.cpu}
           />

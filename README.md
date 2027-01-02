@@ -2,11 +2,19 @@
 
 **One desktop app for addressable RGB lighting and LCD displays.** Build fans and cable covers from lighting zones, arrange them on a canvas and animate them with the Rust renderer. Switch tabs to edit a screen while your lighting plays.
 
-**Version 0.12.0 · Optional Windows USB output · English and Vietnamese**
+**Version 0.13.0 · Windows x64 installer · Optional USB output · English and Vietnamese**
 
 Luma starts in preview mode. LED and LCD outputs are independent and must be started manually. The Fan module only simulates fan curves. The physical bridge sends RGB or LCD frames and has no PWM, pump, firmware or fan-speed commands.
 
 ![Luma overview in preview mode](docs/overview.png)
+
+## Install Luma on Windows
+
+1. On Windows 10 or 11 x64 with .NET Framework 4.7.2 or later, close any running copy of Luma and double-click **Luma-Setup-0.13.0-x64.msi**. The installer asks for administrator approval. This local build is unsigned. Build instructions are [below](#build-from-source).
+2. For standalone Intel CPU temperature, install the [official signed PawnIO driver](https://pawnio.eu/) once. Keep the standard configuration. Luma never installs or replaces a kernel driver.
+3. Start **Luma** from the Start menu or desktop. Open **Overview → CPU temperature → ⓘ** to check the source. **Luma · Intel CPU Package** means the built-in reader is active. No separate monitoring application needs to stay open.
+
+You can skip PawnIO and use the rest of Luma. The installer registers an on-demand Windows service named `LumaCpu` and includes Electron and the native renderer. Remove Luma through **Settings → Apps**. Uninstalling Luma leaves PawnIO and your personal data in place.
 
 ## Find a control
 
@@ -39,7 +47,7 @@ Use the tray menu to opt into launch at login, close to tray or minimize to tray
 
 **Sensor availability.** Windows identifies the CPU, GPU and supported USB profiles. USB names in Overview indicate a matching hardware ID. A separate check runs before each physical session. Luma reads NVIDIA data with `nvidia-smi` when available. Click the info icon next to CPU temperature to see its source. Luma can read existing Jungle Leopard Display and TRCC sensor feeds, MSI Afterburner monitoring data, LibreHardwareMonitor or OpenHardwareMonitor via WMI, and explicitly named thermal zones. CPU clock is the mean of reported core clocks or an estimate from Windows performance counters. A dash indicates an unavailable reading.
 
-**Using the LCD with CPU temperature.** Exit TRCC before starting direct LCD playback. Luma can still read CPU temperature from Jungle Leopard Display while that app controls the LEDs. If Luma controls both devices, exit both vendor apps and use an independent sensor provider such as MSI Afterburner with CPU temperature monitoring enabled or LibreHardwareMonitor with WMI. Luma checks for fresh readings automatically. Luma never starts a vendor utility or installs a monitoring driver. The [standalone CPU temperature plan](docs/standalone-cpu-temperature.md) describes a proposed built-in reader for a future release.
+**Using the LCD with CPU temperature.** Overview and the LCD widget share one temperature sample. Luma prefers a fresh Intel package reading, falling back to existing sources if necessary. Exit TRCC before starting direct LCD playback. Exit Jungle Leopard Display before enabling LED output. Leave both outputs off when testing the sensor. See [CPU temperature setup and verification](docs/standalone-cpu-temperature.md) for the current hardware validation status.
 
 ![Afterglow playing across ten virtual fans in Luma Studio](docs/afterglow.png)
 
@@ -86,15 +94,15 @@ In **Connections → Advanced → Leopard connection rehearsal**, select a scena
 
 Use the separate USB controls above for physical output.
 
-## Windows x64 portable build
+## First launch
 
-If you have the locally built **Luma-0.12.0-win-x64.zip**, extract the entire folder to a writable location and open **Luma.exe**. Keep the other files next to the executable. The unsigned portable build includes Electron and the native renderer. It needs no Node.js or Rust installation.
+The installer places Luma and the **Samples** directory in **%ProgramFiles%\\Luma**. Settings and scenes are stored in **%APPDATA%\\Luma** for each Windows user.
 
 The interface starts in Vietnamese. Select **English** in the sidebar to switch all tabs. Select **Tiếng Việt** to switch back. Luma remembers the choice locally. The Vietnamese menu names below follow the default language.
 
 Open **Hiệu ứng → Cảnh → Nhập JSON**, select **Samples/Afterglow.luma-scene.json**, then **Mở cảnh**. Select the **Horizon** layer, open **Designer** and select the middle diamond to edit the warm palette at eight seconds. Use **Lưu** to save the scene locally.
 
-The portable app stores its settings and scenes in **Data** next to the executable. The development workspace uses a separate profile. Keep your Data folder private and export scenes as JSON when moving between profiles. The ZIP is a local build artifact. To produce it from this repository, follow the steps below.
+The optional portable build stores data next to the executable in **Data**. The development workspace also has a separate profile. Use JSON export and import to move scenes between profiles. Luma does not migrate local data automatically.
 
 ## Build from source
 
@@ -107,7 +115,7 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-To create the Windows archive, close Luma and run `pnpm portable` on Windows x64 with `tar.exe` available. The build writes the ZIP to `dist/`. The archive includes the seven public sample files, runtime and third-party notices. It excludes local profiles, test captures and the developer toolchain.
+On Windows x64, run `pnpm installer` to create `dist/Luma-Setup-0.13.0-x64.msi`. Windows builds use the .NET Framework compiler, `curl.exe` and `tar.exe`. The first build fetches pinned libraries and notices. Packaging the MSI also fetches WiX 3.14.1. The build checks SHA-256 digests before extraction. Keep Windows Installer available for package validation. `pnpm portable` creates a separate ZIP without service installation. Both packages include samples and third-party notices and exclude user profiles and test captures.
 
 After the first build, run `pnpm start` to open Overview or `pnpm start --app=studio` to launch Studio directly. The optional Windows launcher `luma.cmd` uses the local toolchain under `.tools` when available. The repository excludes that toolchain and all generated binaries.
 
@@ -276,6 +284,7 @@ The emulator accepts a 34-byte layout followed by 849-byte RGB frames. It has no
 | `pnpm exec electron . --sensors-only` | Read the local Windows inventory and metrics with USB output disabled. Screenshots stay in `.cache/checks`. |
 | `pnpm smoke --lcd-only` | Test scene links, video editing, persistence and rendered exports in two virtual windows |
 | `pnpm verify` | Run type checks, build, tests, and smoke checks |
+| `pnpm installer` | Build and validate the Windows x64 MSI with the on-demand CPU service |
 | `pnpm portable` | Build a Windows x64 ZIP from the local workspace |
 | `pnpm bench` | Measure worker throughput, frame intervals, process memory, CPU usage, and virtual bandwidth limits at 8–64 KiB/s |
 

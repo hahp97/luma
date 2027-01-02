@@ -5,6 +5,7 @@ target/
 .turbo/
 *.node
 /services/runtime/LumaOutput.exe
+/services/runtime/sensor/
 *.log
 .cache/
 .env*

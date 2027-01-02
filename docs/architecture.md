@@ -1,4 +1,4 @@
-# Kiến trúc Luma 0.12.0
+# Kiến trúc Luma 0.13.0
 
 ## Đầu ra vật lý trên Windows
 
@@ -7,7 +7,7 @@ Luma mở ở chế độ xem trước. Người dùng chủ động bật riên
 - Thanh sáng trong Hiệu ứng áp dụng cho cả 6 cổng. Nếu chưa chỉnh trong phiên này, lần kết nối đầu tiên dùng tối đa 5%. Khi kết nối thành công, thanh sáng hiển thị đúng mức đang phát. Kết nối thất bại giữ nguyên bản xem trước.
 - Hub thật dùng 5 dải của bộ dựng và một dải 88 LED bổ sung, lấy màu theo một trong 5 dải hoặc tô riêng. Khung có 368 bộ RGB. Cổng và địa chỉ mô phỏng vẫn giữ cấu trúc 280 LED để đọc các bố trí cũ.
 - LCD nhận JPEG kích thước 1600 × 720 qua WinUSB sau khi phản hồi PM 64 và SUB 1. Worker dựng khung truyền riêng và xoay 180° theo hướng đã thử. Luma không thay đổi độ phân giải tài liệu 2400 × 1080.
-- Windows cung cấp tên CPU, GPU, phần cứng USB tương thích và tải hệ thống. Bộ đọc sử dụng nvidia-smi cho GPU. Nhiệt CPU ưu tiên dữ liệu mới của Jungle Leopard (SystemInfos), sau đó tới TRCC, MSI Afterburner (MAHM), WMI và vùng nhiệt có tên CPU. Xung CPU là trung bình các nhân hoặc ước tính từ bộ đếm Windows. Luma không khởi chạy tiện ích hãng hay cài trình điều khiển. Nếu không có nguồn hợp lệ, ứng dụng hiện dấu gạch ngang.
+- Windows cung cấp tên CPU, GPU, phần cứng USB tương thích và tải hệ thống. Bộ đọc sử dụng nvidia-smi cho GPU. Nhiệt CPU ưu tiên mẫu hợp lệ từ dịch vụ LumaCpu trên máy Intel có PawnIO. Nếu thiếu mẫu, Luma thử dữ liệu mới của Jungle Leopard (SystemInfos), sau đó tới TRCC, MSI Afterburner (MAHM), WMI và vùng nhiệt có tên CPU. Xung CPU là trung bình các nhân hoặc ước tính từ bộ đếm Windows. Luma không khởi chạy tiện ích hãng hay cài trình điều khiển. Nếu không có nguồn hợp lệ, ứng dụng hiện dấu gạch ngang.
 - Chế độ --smoke chặn cả hai đầu ra thật, không khởi tạo khay và truy vấn hệ thống.
 
 ## Luồng dữ liệu
@@ -109,6 +109,12 @@ Sau khi build, chạy `.\luma.cmd bench` hoặc `pnpm bench`. Mỗi lượt đo 
 - Hai màu đầu và cuối của lớp là hai đầu gradient. Mảng gradient chứa tối đa 10 điểm bên trong, có tọa độ tăng nghiêm ngặt từ 0 đến 1. Mảng rỗng bật nội suy hai màu. Nếu không có trường này, lớp vẫn dùng hành vi cũ.
 - Worker tính tọa độ một lần khi cấu hình thay đổi. Khi phát, worker lấy mẫu bảng màu ở từng LED theo đường chạy và tích phân tốc độ. Hai bảng màu ở các mốc liền kề được lấy mẫu riêng, nên chúng có thể có số điểm khác nhau.
 - Worker chuyển màu đã lấy mẫu vào kênh màu đầu của renderTimed. Rust tiếp tục xử lý hiệu ứng, mặt nạ, hòa trộn, màu tô tay và sự kiện nguồn ảo. Lớp gradient mới dùng hiệu ứng màu tĩnh làm nền, chế độ screen và độ mờ 70%.
+
+## Bản 0.13.0 · Windows x64
+
+- `pnpm installer` đóng gói MSI cho toàn máy. Luma lưu dữ liệu người dùng tại `%APPDATA%\Luma`. Chế độ kiểm thử từ MSI dùng thư mục tạm riêng.
+- Dịch vụ `LumaCpu` chỉ chạy khi có yêu cầu và tự dừng sau khoảng 18 giây không có kết nối. Tiến trình Electron chạy với quyền người dùng. Dịch vụ đọc hai thanh ghi nhiệt Intel qua thư viện LibreHardwareMonitor và PawnIO, rồi gửi một mẫu qua kênh cục bộ một chiều. Không có lệnh điều khiển PWM, bơm hoặc thiết bị USB.
+- Tổng quan và lớp nhiệt độ trên màn LCD dùng chung mẫu đo. Xem [hướng dẫn kiểm tra](standalone-cpu-temperature.md) để phân biệt nguồn tích hợp với nguồn dự phòng.
 
 ## Bản 0.12.0 · Windows x64
 

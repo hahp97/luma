@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process'
+import { buildCpu } from './windows-deps.mjs'
 import { copyFileSync } from 'node:fs'
 execFileSync('cargo', ['build', '-p', 'luma-bindings', '--release'], { stdio: 'inherit' })
 const lib =
@@ -9,6 +10,7 @@ const lib =
       : 'libluma_bindings.so'
 copyFileSync('target/release/' + lib, 'services/runtime/luma.node')
 if (process.platform === 'win32') {
+  buildCpu()
   execFileSync(
     process.env.SystemRoot + '/Microsoft.NET/Framework64/v4.0.30319/csc.exe',
     [
